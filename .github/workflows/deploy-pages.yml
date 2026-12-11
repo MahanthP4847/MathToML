@@ -48,8 +48,11 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.paths.outputs.student_base }}
           NEXT_PUBLIC_FACULTY_URL: ${{ steps.paths.outputs.faculty_url }}
+          STATIC_EXPORT: 'true'
         run: |
           npm ci --legacy-peer-deps
+          npx tsc --noEmit
+          npm run lint
           npm run build
 
       - name: Install & Build Faculty Portal
@@ -59,6 +62,8 @@ jobs:
           NEXT_PUBLIC_STUDENT_URL: ${{ steps.paths.outputs.student_url }}
         run: |
           npm ci --legacy-peer-deps
+          npx tsc --noEmit
+          npm run lint
           npm run build
 
       - name: Assemble combined static site

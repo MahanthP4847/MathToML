@@ -38,6 +38,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    maxWorkers: process.platform === 'win32' ? 2 : undefined,
     setupFiles: ['./src/tests/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     exclude: ['node_modules/**', '.next/**', 'out/**', 'e2e/**'],

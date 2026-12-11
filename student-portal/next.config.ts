@@ -5,7 +5,12 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const isStaticExport = process.env.STATIC_EXPORT === 'true';
 
 const nextConfig: NextConfig = {
-  ...(isStaticExport ? { output: 'export' } : {}),
+  ...(isStaticExport
+    ? {
+        output: 'export',
+        typescript: { tsconfigPath: './tsconfig.static.json' },
+      }
+    : {}),
   trailingSlash: true,
   ...(isStaticExport ? {} : { skipTrailingSlashRedirect: true }),
   images: {

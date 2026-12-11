@@ -1,0 +1,41 @@
+{
+  "brand": "MATH to ML 🔺️",
+  "aestheticInspiration": "lesanimals.digital/en/ editorial minimalism + Linear/Stripe precision",
+  "typography": {
+    "sans": "Inter, ui-sans-serif, system-ui, sans-serif",
+    "mono": "JetBrains Mono, ui-monospace, SFMono-Regular, monospace",
+    "numericVariant": "tabular-nums"
+  },
+  "bordersAndElevation": {
+    "cardBorder": "1px solid #E2E8F0",
+    "radiusCard": "16px (rounded-2xl) / 12px (rounded-xl)",
+    "radiusPill": "9999px (rounded-full)",
+    "shadows": "none (hairline borders only)"
+  },
+  "studentPortal": {
+    "port": 3000,
+    "canvas": "#F5F8FF",
+    "surface": "#FFFFFF",
+    "inkPrimary": "#0B132B",
+    "inkSecondary": "#475569",
+    "brandAccent": "#2563EB",
+    "accentWash": "#EFF6FF",
+    "footerSurface": "#0B132B"
+  },
+  "facultyPortal": {
+    "port": 3001,
+    "canvas": "#F4FAF7",
+    "surface": "#FFFFFF",
+    "inkPrimary": "#06281E",
+    "inkSecondary": "#475569",
+    "brandAccent": "#059669",
+    "accentWash": "#ECFDF5",
+    "footerSurface": "#06281E"
+  },
+  "xraySemanticTokens": {
+    "forwardResidual": "#2563EB",
+    "chainRuleTranspose": "#059669",
+    "learningRateEigen": "#D97706",
+    "weightProjection": "#DB2777"
+  }
+}

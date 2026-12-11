@@ -1,0 +1,86 @@
+name: Deploy MATH to ML to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Resolve GitHub Pages base path
+        id: paths
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          if [ "$REPO_NAME" = "${GITHUB_REPOSITORY_OWNER}.github.io" ]; then
+            echo "student_base=" >> "$GITHUB_OUTPUT"
+            echo "faculty_base=/faculty" >> "$GITHUB_OUTPUT"
+            echo "student_url=/" >> "$GITHUB_OUTPUT"
+            echo "faculty_url=/faculty/" >> "$GITHUB_OUTPUT"
+          else
+            echo "student_base=/${REPO_NAME}" >> "$GITHUB_OUTPUT"
+            echo "faculty_base=/${REPO_NAME}/faculty" >> "$GITHUB_OUTPUT"
+            echo "student_url=/${REPO_NAME}/" >> "$GITHUB_OUTPUT"
+            echo "faculty_url=/${REPO_NAME}/faculty/" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install & Build Student Portal
+        working-directory: student-portal
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.paths.outputs.student_base }}
+          NEXT_PUBLIC_FACULTY_URL: ${{ steps.paths.outputs.faculty_url }}
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build
+
+      - name: Install & Build Faculty Portal
+        working-directory: faculty-portal
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.paths.outputs.faculty_base }}
+          NEXT_PUBLIC_STUDENT_URL: ${{ steps.paths.outputs.student_url }}
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build
+
+      - name: Assemble combined static site
+        run: |
+          rm -rf _site
+          mkdir -p _site/faculty
+          cp -r student-portal/out/* _site/
+          cp -r faculty-portal/out/* _site/faculty/
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,4 +1,5 @@
 import { validateGroqApiKeyFormat } from '@/lib/groqPrompt';
+import type { TutorEvidenceProjection } from '@/lib/personalization/types';
 import {
   CapabilityLevel,
   CapabilityProfile,
@@ -20,6 +21,7 @@ export interface GroqChatMessage {
 export interface GroqTutorRequest {
   topicId: TopicId;
   capabilityProfile?: CapabilityProfile | null;
+  tutorEvidence?: TutorEvidenceProjection | null;
   mode: TutorMode;
   model?: string;
   messages: GroqChatMessage[];
@@ -101,6 +103,7 @@ export async function sendTutorRequest(
       body: JSON.stringify({
         topicId: req.topicId,
         capabilityProfile: req.capabilityProfile,
+        tutorEvidence: req.tutorEvidence ?? undefined,
         mode: req.mode,
         model: req.model,
         messages: req.messages,

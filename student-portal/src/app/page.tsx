@@ -4,19 +4,17 @@ import React from 'react';
 import { Search } from 'lucide-react';
 import { PortalProvider, usePortal } from '@/context/PortalContext';
 import { getTopicById } from '@/data/curriculum';
-import { LeftRail, MobileBottomNav } from '@/components/LeftRail';
+import { LeftRail, MobileBottomNav, ProfileMenu } from '@/components/LeftRail';
 import { CommandPalette } from '@/components/CommandPalette';
 import { LoginGate } from '@/components/auth/LoginGate';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { HomeDashboard } from '@/components/dashboard/HomeDashboard';
 import { TopicSelectorHub } from '@/components/dashboard/TopicSelectorHub';
-import { TopicOverview } from '@/components/dashboard/TopicOverview';
 import { MyLearningView } from '@/components/dashboard/MyLearningView';
 import { CapabilityQuiz } from '@/components/quiz/CapabilityQuiz';
 import { RepairPlanView } from '@/components/learning/RepairPlanView';
 import { TopicStudio } from '@/components/studio/TopicStudio';
 import { MasteryQuiz } from '@/components/quiz/MasteryQuiz';
-import { ResourcesHub } from '@/components/resources/ResourcesHub';
 import { TeachingKitView } from '@/components/resources/TeachingKitView';
 import { DailyQuestView } from '@/components/quest/DailyQuestView';
 import { SettingsView } from '@/components/settings/SettingsView';
@@ -26,16 +24,16 @@ const STAGE_LABELS: Record<ActiveStage, string> = {
   home: 'Home',
   topics: 'Explore',
   'my-learning': 'My Learning',
-  resources: 'Resources',
-  settings: 'Settings',
-  onboarding: 'Setup',
-  overview: 'Topic Overview',
-  quiz1: 'Quick Check (~5 min)',
+  resources: 'Explore · Resources',
+  settings: 'Settings & Privacy',
+  onboarding: 'Personalization',
+  overview: 'Topic Workspace',
+  quiz1: 'Quick Check',
   plan: 'Repair Plan',
-  studio: 'Learning Studio',
+  studio: 'Topic Workspace',
   quiz2: 'Independent Concept Check',
   'daily-quest': 'Daily Quest',
-  'teaching-kit': 'Teacher Starter Kit',
+  'teaching-kit': 'Teaching Kit',
 };
 
 function PortalShell() {
@@ -70,17 +68,18 @@ function PortalShell() {
       <LeftRail />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Utility Bar */}
-        <header className="sticky top-0 z-20 h-12 bg-[#F5F8FF]/95 backdrop-blur-sm border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-4 print:hidden">
+        {/* Top Utility Bar: 1 Canonical Search Trigger + Mobile Profile Menu */}
+        <header className="sticky top-0 z-20 h-12 bg-[#F5F8FF]/95 backdrop-blur-sm border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-2 text-xs text-[#475569] whitespace-nowrap min-w-0">
-            <span className="font-semibold text-[#0F172A] shrink-0">Math-to-ML Bridge</span>
+            <span className="font-semibold text-[#0F172A] shrink-0">Math-to-ML</span>
             <span className="shrink-0" aria-hidden="true">/</span>
             <span className="truncate">{STAGE_LABELS[state.activeStage]}</span>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              data-testid="global-search-btn"
               onClick={() => setCommandPaletteOpen(true)}
               aria-label="Open quick search"
               className="min-h-[36px] inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#CBD5E1] hover:border-[#2563EB] text-[11px] text-[#334155] whitespace-nowrap transition-colors cursor-pointer"
@@ -91,17 +90,21 @@ function PortalShell() {
                 ⌘K
               </kbd>
             </button>
+
+            <div className="md:hidden">
+              <ProfileMenu compact />
+            </div>
           </div>
         </header>
 
-        {/* Active Stage Router */}
-        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 outline-none pb-14 md:pb-0">
+        {/* Active Stage Router — 1 Topic Workspace for both studio & legacy overview */}
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 outline-none pb-16 md:pb-0">
           {state.activeStage === 'onboarding' && <OnboardingFlow />}
           {state.activeStage === 'home' && <HomeDashboard />}
-          {state.activeStage === 'topics' && <TopicSelectorHub />}
-          {state.activeStage === 'overview' && <TopicOverview />}
+          {(state.activeStage === 'topics' || state.activeStage === 'resources') && (
+            <TopicSelectorHub />
+          )}
           {state.activeStage === 'my-learning' && <MyLearningView />}
-          {state.activeStage === 'resources' && <ResourcesHub />}
           {state.activeStage === 'teaching-kit' && <TeachingKitView />}
           {state.activeStage === 'daily-quest' && (
             <DailyQuestView key={state.session.studentId} />
@@ -113,7 +116,7 @@ function PortalShell() {
           {state.activeStage === 'plan' && (
             <RepairPlanView key={`${state.session.studentId}:${state.selectedTopicId}`} />
           )}
-          {state.activeStage === 'studio' && (
+          {(state.activeStage === 'studio' || state.activeStage === 'overview') && (
             <TopicStudio key={state.session.studentId} />
           )}
           {state.activeStage === 'quiz2' && (

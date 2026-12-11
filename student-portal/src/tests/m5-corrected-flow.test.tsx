@@ -269,11 +269,9 @@ describe('T03, T04, T08, T12 — Component Exclusions, Unassessed Studio & Inter
     expect(screen.getByTestId('studio-default-badge')).toHaveTextContent(
       /Default learning path \(unassessed\)/i
     );
-    expect(screen.getByTestId('studio-tab-understand')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-tab-math')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-tab-code')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-tab-experiment')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-tab-review')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-tab-learn')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-tab-practice')).toBeInTheDocument();
+    expect(screen.getByTestId('ask-tutor-btn')).toBeInTheDocument();
   });
 
   it('T05: CapabilityQuiz offers pre-start timing mode selection and Skip option', () => {

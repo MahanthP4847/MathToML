@@ -87,7 +87,7 @@ Follow these exact steps once when setting up your cloud database and authentica
 
 ### Step 4.1 — Create the Supabase Project
 1. Sign in at https://supabase.com and click **New Project**.
-2. Choose a region close to your users (e.g., **Mumbai `ap-south-1`** for RVCE / India pilots).
+2. Choose a region close to your users (e.g., **Mumbai `ap-south-1`** for India pilots).
 3. Wait ~2 minutes for Postgres provisioning to finish.
 
 ### Step 4.2 — Run the SQL Migration (Tables + RLS + RPCs)

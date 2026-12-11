@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'MATH to ML 🔺️ — Faculty Cross-Subject Starter Kit',
+  title: 'Math-to-ML Bridge — Faculty Cross-Subject Starter Kit',
   description:
-    'Align 1st-year engineering math notation with 3rd-year AI/ML terminology and inspect live anonymous lecture confusion hotspots.',
+    'Align foundational mathematics notation with AI/ML terminology and inspect aggregate lecture concept signals.',
 };
 
 export default function RootLayout({

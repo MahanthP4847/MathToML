@@ -237,7 +237,7 @@ describe('MasteryQuiz component', () => {
     fireEvent.click(screen.getByTestId('quiz2-submit'));
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent(/answer all 5 mastery questions/i);
+    expect(alert).toHaveTextContent(/answer all 5 check questions/i);
     expect(screen.queryByTestId('quiz2-result')).not.toBeInTheDocument();
     expect(screen.getByTestId('portal-mastery')).toHaveTextContent('unchecked');
   });
@@ -280,7 +280,7 @@ describe('MasteryQuiz component', () => {
 
     const resultPanel = screen.getByTestId('quiz2-result');
     expect(resultPanel).toBeInTheDocument();
-    expect(within(resultPanel).getByText('Concept check passed')).toBeInTheDocument();
+    expect(within(resultPanel).getByTestId('quiz2-verdict-badge')).toHaveTextContent('Demonstrated in check');
     expect(within(resultPanel).getByText('5 / 5')).toBeInTheDocument();
     expect(within(resultPanel).getByText('100%')).toBeInTheDocument();
     expect(within(resultPanel).getByText('+60%')).toBeInTheDocument();
@@ -295,8 +295,8 @@ describe('MasteryQuiz component', () => {
     expect(screen.getByTestId('portal-verdict')).toHaveTextContent('Mastered');
     expect(screen.getByTestId('portal-mastery')).toHaveTextContent('solid');
 
-    // Return to AI Tutor callback works
-    fireEvent.click(within(resultPanel).getByRole('button', { name: /return to ai tutor/i }));
+    // Return to Topic Workspace callback works
+    fireEvent.click(within(resultPanel).getByRole('button', { name: /return to topic workspace/i }));
     expect(onBackToStudio).toHaveBeenCalledTimes(1);
   });
 
@@ -325,11 +325,11 @@ describe('MasteryQuiz component', () => {
     expect(screen.getByTestId('portal-verdict')).toHaveTextContent('Needs Review');
     expect(screen.getByTestId('portal-mastery')).toHaveTextContent('needs-refresh');
 
-    // Retake Mastery Quiz
-    fireEvent.click(within(failPanel).getByRole('button', { name: /retake mastery quiz/i }));
+    // Retake Check
+    fireEvent.click(within(failPanel).getByRole('button', { name: /retake check/i }));
     expect(screen.queryByTestId('quiz2-result')).not.toBeInTheDocument();
 
-    // Answer 4/5 correctly (80% -> Concept check passed)
+    // Answer 4/5 correctly (80% -> Demonstrated in check)
     questions.forEach((q, qIdx) => {
       const opt = qIdx < 4 ? q.correctIndex : (q.correctIndex + 1) % 4;
       fireEvent.click(screen.getByTestId(`quiz2-option-${qIdx}-${opt}`));
@@ -337,14 +337,14 @@ describe('MasteryQuiz component', () => {
     fireEvent.click(screen.getByTestId('quiz2-submit'));
 
     const passPanel = screen.getByTestId('quiz2-result');
-    expect(within(passPanel).getByText('Concept check passed')).toBeInTheDocument();
+    expect(within(passPanel).getByTestId('quiz2-verdict-badge')).toHaveTextContent('Demonstrated in check');
     expect(within(passPanel).getByText('4 / 5')).toBeInTheDocument();
     expect(within(passPanel).getByText('80%')).toBeInTheDocument();
     expect(screen.getByTestId('portal-verdict')).toHaveTextContent('Mastered');
     expect(screen.getByTestId('portal-mastery')).toHaveTextContent('solid');
 
-    // Without onBackToStudio prop, Return to AI Tutor transitions activeStage to 'studio'
-    fireEvent.click(within(passPanel).getByRole('button', { name: /return to ai tutor/i }));
+    // Without onBackToStudio prop, Return to Topic Workspace transitions activeStage to 'studio'
+    fireEvent.click(within(passPanel).getByRole('button', { name: /return to topic workspace/i }));
     expect(screen.getByTestId('portal-stage')).toHaveTextContent('studio');
   });
 });
@@ -369,7 +369,8 @@ describe('Full 5-stage HomePage & TopicStudio integration', () => {
     expect(screen.getByTestId('studio-default-badge')).toHaveTextContent(
       /Default learning path \(unassessed\)/i
     );
-    expect(screen.getByTestId('studio-tab-understand')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-tab-learn')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-tab-practice')).toBeInTheDocument();
     expect(screen.queryByTestId('studio-calibration-badge')).not.toBeInTheDocument();
   });
 
@@ -417,14 +418,11 @@ describe('Full 5-stage HomePage & TopicStudio integration', () => {
     });
     fireEvent.click(screen.getByTestId('login-submit'));
 
-    // Onboarding -> Skip to Home
+    // Onboarding -> Explore without personalization -> lands on Explore
     fireEvent.click(await screen.findByTestId('onboarding-skip'));
 
-    // Home -> Open Gradient Descent Overview
-    fireEvent.click(await screen.findByTestId('home-gd-quickstart'));
-
-    // Overview -> Optional Quick Check
-    fireEvent.click(await screen.findByTestId('overview-quick-check'));
+    // Explore -> Quick Check for Gradient Descent
+    fireEvent.click(await screen.findByTestId('open-check-gradient-descent'));
     fireEvent.click(await screen.findByTestId('quick-check-start'));
 
     // Answer 3/5 correctly
@@ -449,11 +447,12 @@ describe('Full 5-stage HomePage & TopicStudio integration', () => {
       fireEvent.click(screen.getByRole('button', { name: /Explore All Studio Material/i }));
     }
 
-    // Studio -> Open Quiz 2
+    // Studio -> Practice section -> Open Independent Concept Check
     expect(await screen.findByTestId('studio-calibration-badge')).toHaveTextContent('3/5');
+    fireEvent.click(screen.getByTestId('studio-tab-practice'));
     fireEvent.click(screen.getByTestId('open-quiz2-btn'));
 
-    // Quiz 2 -> Answer all 5 correctly -> Concept check passed
+    // Independent Check -> Answer all 5 correctly -> Demonstrated in check
     const quiz2Qs = getQuiz2ForTopic('gradient-descent');
     quiz2Qs.forEach((q, idx) => {
       fireEvent.click(screen.getByTestId(`quiz2-option-${idx}-${q.correctIndex}`));
@@ -461,7 +460,9 @@ describe('Full 5-stage HomePage & TopicStudio integration', () => {
     fireEvent.click(screen.getByTestId('quiz2-submit'));
 
     const q2Result = screen.getByTestId('quiz2-result');
-    expect(within(q2Result).getByText('Concept check passed')).toBeInTheDocument();
+    expect(within(q2Result).getByTestId('quiz2-verdict-badge')).toHaveTextContent(
+      'Demonstrated in check'
+    );
     expect(within(q2Result).getByText('5 / 5')).toBeInTheDocument();
     expect(within(q2Result).getByText('+40%')).toBeInTheDocument();
   });

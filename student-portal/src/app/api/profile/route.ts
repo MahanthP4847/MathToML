@@ -110,6 +110,25 @@ export async function PATCH(req: NextRequest) {
     );
     patch.preferences = { formatPreferences: clean.length > 0 ? clean : ['no-preference'] };
   }
+  if (typeof body.learningProfile === 'object' && body.learningProfile !== null && !Array.isArray(body.learningProfile)) {
+    const lp = body.learningProfile as Record<string, unknown>;
+    const validGoals = new Set(['understand-ml', 'strengthen-math', 'understand-implementation']);
+    const validFormats = new Set(['worked-examples', 'visual', 'video', 'text']);
+    const validStatus = new Set(['not_started', 'in_progress', 'partial', 'completed', 'skipped']);
+    patch.learning_profile = {
+      goals: Array.isArray(lp.goals) ? lp.goals.filter((g): g is string => typeof g === 'string' && validGoals.has(g)).slice(0, 5) : [],
+      formatPreferences: Array.isArray(lp.formatPreferences)
+        ? lp.formatPreferences.filter((f): f is string => typeof f === 'string' && validFormats.has(f)).slice(0, 6)
+        : [],
+      initialStatus: typeof lp.initialStatus === 'string' && validStatus.has(lp.initialStatus) ? lp.initialStatus : 'not_started',
+      version: 1,
+    };
+  }
+  if (Array.isArray(body.savedResourceIds)) {
+    patch.saved_resource_ids = body.savedResourceIds
+      .filter((id): id is string => typeof id === 'string' && id.trim().length > 0 && id.length <= 64)
+      .slice(0, 100);
+  }
 
   const { data, error } = await supabase
     .from('profiles')

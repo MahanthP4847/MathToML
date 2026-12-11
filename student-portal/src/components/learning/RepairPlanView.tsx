@@ -62,11 +62,11 @@ export function RepairPlanView() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => selectTopic(topic.id, 'overview')}
+            onClick={() => selectTopic(topic.id, 'studio', 'understand')}
             className="inline-flex items-center gap-1 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to {topic.shortTitle} Overview</span>
+            <span>Back to {topic.shortTitle} Workspace</span>
           </button>
 
           <span

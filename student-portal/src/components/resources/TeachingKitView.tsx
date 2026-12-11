@@ -11,7 +11,7 @@ import { MathText } from '@/components/MathText';
 import { TopicId } from '@/types/portal';
 
 export function TeachingKitView() {
-  const { state, selectTopic, setActiveStage } = usePortal();
+  const { state, selectTopic, openExploreSection } = usePortal();
   const topic = useMemo(() => getTopicById(state.selectedTopicId), [state.selectedTopicId]);
 
   const mappings = useMemo(() => {
@@ -27,7 +27,7 @@ export function TeachingKitView() {
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <button
           type="button"
-          onClick={() => setActiveStage('resources')}
+          onClick={() => openExploreSection('resources')}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -72,7 +72,7 @@ export function TeachingKitView() {
           </div>
           <h1 className="text-2xl font-semibold text-[#0B132B]">{topic.title}</h1>
           <p className="text-xs text-[#475569]">
-            One-page instructional bridge connecting Semester 1/2 mathematics terminology to {topic.shortTitle}. Read-only shared content — contains no individual student records or analytics.
+            One-page instructional bridge connecting foundational mathematics terminology to {topic.shortTitle}. Read-only shared content — contains no individual student records or analytics.
           </p>
         </header>
 
@@ -97,7 +97,7 @@ export function TeachingKitView() {
         {/* Cross-Subject Notation & Terminology Bridge */}
         <section className="space-y-2.5">
           <h2 className="text-sm font-semibold text-[#0B132B]">
-            2. Cross-Subject Terminology Bridge (Sem 1/2 Math ↔ ML)
+            2. Cross-Subject Terminology Bridge (Foundational Math ↔ ML)
           </h2>
           <div className="space-y-3">
             {mappings.map((row) => (
@@ -115,7 +115,7 @@ export function TeachingKitView() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="rounded-lg bg-white border border-[#E2E8F0] p-2 overflow-x-auto">
-                    <div className="text-[10px] text-[#64748B] mb-1">Sem 1/2 Notation</div>
+                    <div className="text-[10px] text-[#64748B] mb-1">Foundational Math Notation</div>
                     <MathText latex={row.sem1Latex} />
                   </div>
                   <div className="rounded-lg bg-white border border-[#E2E8F0] p-2 overflow-x-auto">

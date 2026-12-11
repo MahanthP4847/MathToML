@@ -113,7 +113,9 @@ function FamilyTreeNode({ data }: NodeProps<Node<FamilyNodeData>>) {
         <div className="text-xs font-semibold text-[#0F172A] truncate">{data.title}</div>
         <ArrowUpRight className="w-3.5 h-3.5 text-[#475569] shrink-0" aria-hidden="true" />
       </div>
-      <div className="mt-0.5 text-[10px] text-[#475569] truncate">{data.semesterTag}</div>
+      <div className="mt-0.5 text-[10px] text-[#475569] truncate">
+        {data.kind === 'ml-target' ? 'ML Algorithm' : 'Math Foundation'}
+      </div>
     </div>
   );
 }
@@ -421,7 +423,7 @@ export function MathFamilyTree({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[10px] font-mono uppercase tracking-wider text-[#1D4ED8]">
-                    {selectedTopic.semesterTag}
+                    {selectedTopic.kind === 'ml-target' ? 'ML Algorithm' : 'Math Foundation'}
                   </div>
                   <h3 className="text-sm font-semibold text-[#0B132B] mt-0.5">
                     {selectedTopic.title}

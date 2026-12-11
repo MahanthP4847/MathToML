@@ -98,7 +98,7 @@ export function MasteryQuiz({
         topicId: topic.id,
         answers: currentAnswers,
         isRetaking,
-        validationError: `Please answer all ${questions.length} mastery questions before submitting (${answeredCount} of ${questions.length} answered).`,
+        validationError: `Please answer all ${questions.length} check questions before submitting (${answeredCount} of ${questions.length} answered).`,
         submittedResult: null,
       });
       return;
@@ -159,14 +159,14 @@ export function MasteryQuiz({
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Quiz 2 • Independent Concept Check
+              Independent Concept Check (Untimed)
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               {topic.title} — Independent Concept Check
             </h1>
             <p className="text-sm text-slate-600">
-              Independent verification (tutor and solution hints are hidden during this check).
-              Score at least <span className="font-semibold text-slate-900">4 of 5 ({MASTERY_PASS_THRESHOLD}%)</span> to pass this concept check.
+              Independent verification (AI tutor and solution hints are unavailable during this check).
+              Score at least <span className="font-semibold text-slate-900">4 of 5 ({MASTERY_PASS_THRESHOLD}%)</span> to demonstrate understanding in this check.
             </p>
           </div>
 
@@ -187,7 +187,7 @@ export function MasteryQuiz({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Return to AI Tutor
+              Return to Topic Workspace
             </button>
           </div>
         </div>
@@ -221,32 +221,33 @@ export function MasteryQuiz({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span
+                      data-testid="quiz2-verdict-badge"
                       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide ${
                         activeResult.passed
                           ? 'bg-emerald-600 text-white'
                           : 'bg-amber-600 text-white'
                       }`}
                     >
-                      {activeResult.passed ? 'Concept check passed' : 'Needs review'}
+                      {activeResult.passed ? 'Demonstrated in check' : 'Needs review'}
                     </span>
                     <span className="text-xs font-medium text-slate-600">
                       Criterion: 4 of 5 required (≥{MASTERY_PASS_THRESHOLD}%)
                     </span>
                     {activeResult.isRepeat && (
                       <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
-                        Repeat attempt #{activeResult.attemptNumber} (excluded from first-attempt baseline)
+                        Repeat attempt #{activeResult.attemptNumber} (first attempt preserved)
                       </span>
                     )}
                   </div>
                   <h2 className="mt-1.5 text-xl font-bold text-slate-900">
                     {activeResult.passed
-                      ? `Concept check passed for ${topic.title}`
-                      : `${topic.title} needs a targeted review`}
+                      ? `Demonstrated in check for ${topic.title}`
+                      : `${topic.title} — needs review`}
                   </h2>
                   <p className="mt-1 text-sm text-slate-700">
                     {activeResult.passed
-                      ? 'Recorded as passed on this form version. You can revisit weak prerequisites or move to the next topic.'
-                      : 'Review the explanations below, revisit missed concepts in the Studio, and retake anytime.'}
+                      ? 'Recorded as demonstrated in this independent check. Revisit any related concept or continue to another topic.'
+                      : 'Review the explanations below, revisit the missed ideas in the Topic Workspace, and try again anytime.'}
                   </p>
                 </div>
               </div>
@@ -328,7 +329,7 @@ export function MasteryQuiz({
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
               >
                 <RotateCcw className="h-4 w-4" />
-                Retake Mastery Quiz
+                Retake Check
               </button>
               <button
                 type="button"
@@ -336,7 +337,7 @@ export function MasteryQuiz({
                 className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Return to AI Tutor
+                Return to Topic Workspace
               </button>
               <button
                 type="button"
@@ -539,7 +540,7 @@ export function MasteryQuiz({
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
             >
               <ArrowLeft className="h-4 w-4" />
-              Return to AI Tutor
+              Return to Topic Workspace
             </button>
 
             <button
@@ -547,7 +548,7 @@ export function MasteryQuiz({
               data-testid="quiz2-submit"
               className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
             >
-              Verify Mastery
+              Submit Independent Check
             </button>
           </div>
         </form>

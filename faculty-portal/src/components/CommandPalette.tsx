@@ -56,7 +56,7 @@ export function CommandPalette() {
               autoFocus
               value={search}
               onValueChange={setSearch}
-              placeholder="Jump to ML module, Sem 1 math node, diagnostic, or faculty glossary..."
+              placeholder="Jump to ML module, math foundation node, diagnostic, or faculty glossary..."
               className="w-full bg-transparent text-sm text-[#0F172A] placeholder:text-[#94A3B8] outline-none"
             />
             <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B]">
@@ -146,7 +146,7 @@ export function CommandPalette() {
             </Command.Group>
 
             <Command.Group
-              heading="Sem 1/2 Foundation Nodes (Math Family Tree)"
+              heading="Foundational Math Nodes (Math Family Tree)"
               className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[#64748B]"
             >
               {mathNodes.map((node) => {
@@ -179,7 +179,7 @@ export function CommandPalette() {
             </Command.Group>
 
             <Command.Group
-              heading="1st-Year Math ↔ ML Terminology Bridges"
+              heading="Foundational Math ↔ ML Terminology Bridges"
               className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[#64748B]"
             >
               {FACULTY_MAPPINGS.map((row) => (

@@ -1,8 +1,7 @@
-# Technical Design Document: MATH to ML 🔺️ Interactive Portal
+# Technical Design Document: Math-to-ML Bridge Interactive Portal
 
-* **Author:** Prajwal (USN: 1RV25CI128) — Team: Jairaj S, Mahanth P, Prajwal, Ram Nithish D | Mentor: Dr. K. Viswavardhan Reddy (Dept. of CSE - AIML, RV College of Engineering)
 * **Date:** 2026-12-08
-* **Status:** Drafted & Ready for Implementation
+* **Status:** Active Reference Architecture
 * **Predecessor Brief:** [concepts_brief.md](../../concepts_brief.md)
 
 ---
@@ -10,13 +9,13 @@
 ## 1. The Problem, Overview, Goals & Non-Goals
 
 ### The Problem
-Undergraduate AI/ML students frequently pass Sem 1/2 engineering math courses yet struggle when those same concepts reappear in Sem 3+ ML courses behind unfamiliar notation ($\theta, \nabla_\theta J, \Sigma, \mathbf{W}^T$) and high-level library calls (`model.fit()`, `loss.backward()`). Without an on-demand bridge between prerequisite intuition, visual geometry, and explicit array math, students fall back to fragmented video searches and rote memorization while hesitation stops many from asking doubts in class.
+Students learning AI/ML frequently pass foundational math courses yet struggle when those same concepts reappear behind unfamiliar ML notation ($\theta, \nabla_\theta J, \Sigma, \mathbf{W}^T$) and high-level library calls (`model.fit()`, `loss.backward()`). Without an on-demand bridge between prerequisite intuition, visual geometry, and explicit array math, students fall back to fragmented video searches and rote memorization.
 
 ### Overview
-**MATH to ML 🔺️** is a client-only Next.js + TypeScript learning portal built around a light, Linear/Stripe-inspired interface (`#F8FAFC` canvas, `#FFFFFF` cards, `1px solid #E2E8F0` hairline borders, `#4F46E5` brand accent). It connects three views via a collapsible left rail and a `Cmd+K` command palette:
-1. **Student Dashboard (3-Tier Bento Grid):** Pulse KPIs, 10-node React Flow Math Family Tree, diagnostic-driven "Fix Only What You Forgot" checklist, sentence-chunked Web Speech audio recap player, and tabbed reinforcement cards.
-2. **Interactive Topic Studio:** 5-Minute Diagnostic Modal, Color-Matched KaTeX-to-NumPy X-Ray (with Symbol-to-Plain-English popovers and `+` expandable algebra steps), live "What If" SVG curve & tensor/matrix shape visualizers, and a floating bottom bar for anonymous "I'm Lost Here" pulses and a "Concept & Viva Prep" drawer.
-3. **Faculty Starter Kit (Role Toggle):** Searchable 1st-year-math-to-3rd-year-ML notation mapping table and live Class Confusion Heatmap.
+**Math-to-ML Bridge** is a Next.js + TypeScript learning portal built around a light, minimal interface (`#F5F8FF` / `#F8FAFC` canvas, `#FFFFFF` cards, `1px solid #E2E8F0` hairline borders).
+1. **Home, Explore & My Learning:** Evidence-based recommendations, 10-node Math Family Tree, diagnostic-driven "Fix Only What You Forgot" plan, and curated resources.
+2. **Interactive Topic Workspace (`Learn` & `Practice`):** Color + numbered KaTeX-to-NumPy X-Ray, Symbol-to-Plain-English translator, `+` expandable algebra steps, live "What If" simulators with tensor/matrix shape checking, and conceptual Viva & Explain-It-Back prompts.
+3. **Teacher Starter Kit:** Searchable foundational-math-to-ML notation mapping table.
 
 ### Goals & Non-Goals
 * **Goals:** Deliver full interactive Topic Studios for *Gradient Descent* and *Eigenvalues & PCA*, a lighter prerequisite-linked preview studio for *Softmax & Cross-Entropy*, complete `localStorage` persistence for diagnostic calibration and anonymous doubt telemetry, and zero-jitter visual stability.
@@ -99,7 +98,7 @@ export interface MathCodePair {
   pythonLines: number[];    // 1-based line numbers in the NumPy implementation
   accentHex: XRayAccentHex; // Strictly one of #2563EB, #059669, #D97706, #DB2777
   plainEnglish: string;     // Inline step-by-step explainer copy
-  sem1Bridge: string;       // Explicit link back to 1st-year Calculus / Linear Algebra
+  sem1Bridge: string;       // Explicit link back to foundational Calculus / Linear Algebra
 }
 
 export interface DiagnosticQuestion {
@@ -132,7 +131,7 @@ export interface TopicNode {
   shortTitle: string;
   kind: NodeKind;
   depth: TopicDepth;
-  semesterTag: string;      // e.g., "Sem 1 • Calculus" or "Sem 4 • Core ML"
+  semesterTag: string;      // e.g., "Calculus" or "Optimization & Core ML"
   prerequisites: string[];  // IDs of parent math-foundation nodes
   position: { x: number; y: number }; // Deterministic layout coordinates for React Flow
   summary: string;
@@ -149,7 +148,7 @@ export interface TopicNode {
 ```
 
 ### 2.2 Graph Topology (10 Nodes Total)
-* **7 Sem 1/2 Foundation Nodes (`math-foundation`):**
+* **7 Foundational Math Nodes (`math-foundation`):**
   1. `partial-derivatives` (*Partial Derivatives*)
   2. `chain-rule` (*Chain Rule*)
   3. `matrix-mult-transpose` (*Matrix Multiplication & Transpose*)
@@ -228,7 +227,7 @@ All application code lives under `./math-to-ml/` (Next.js App Router, TypeScript
 | `math-to-ml/package.json` | Next.js, React, TypeScript, Tailwind CSS, `framer-motion`, `katex`, `@xyflow/react`, `lucide-react`, `cmdk`. |
 | `math-to-ml/src/types/portal.ts` | Canonical TypeScript interfaces (`TopicNode`, `DiagnosticQuiz`, `MathCodePair`, `PortalState`, `LostSignalEvent`). |
 | `math-to-ml/src/data/curriculum.ts` | Complete 10-node prerequisite graph, KaTeX-to-NumPy X-Ray pairs, expandable algebra steps, 4-step ladders, audio transcripts, video cards, viva cards, and 3-question diagnostic quizzes. |
-| `math-to-ml/src/data/facultyMappings.ts` | Searchable 1st-year Engineering Math ↔ 3rd-year AI/ML terminology alignment dataset + baseline confusion seed events. |
+| `math-to-ml/src/data/facultyMappings.ts` | Searchable Foundational Math ↔ AI/ML terminology alignment dataset. |
 | `math-to-ml/src/context/PortalContext.tsx` | `localStorage`-backed client state provider managing navigation, diagnostics calibration, gap queue, confusion signals, and role toggle. |
 | `math-to-ml/src/components/MathText.tsx` | Safe KaTeX renderer supporting inline/block math and interactive `MathCodePair` token segments. |
 | `math-to-ml/src/components/LeftRail.tsx` | Collapsible left navigation rail with view switches, topic quick-links, Student/Faculty toggle, and reset-demo control. |

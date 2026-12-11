@@ -20,9 +20,14 @@ import { formatCountdown } from '@/lib/quizScoring';
 interface ReviewTabPanelProps {
   topic: TopicNode;
   onAskTutorExplainBack?: (text: string) => void;
+  showCheatSheet?: boolean;
 }
 
-export function ReviewTabPanel({ topic, onAskTutorExplainBack }: ReviewTabPanelProps) {
+export function ReviewTabPanel({
+  topic,
+  onAskTutorExplainBack,
+  showCheatSheet = true,
+}: ReviewTabPanelProps) {
   // #08 Self-check inside visual cheat sheet
   const [recheckChoice, setRecheckChoice] = useState<number | null>(null);
 
@@ -67,7 +72,8 @@ export function ReviewTabPanel({ topic, onAskTutorExplainBack }: ReviewTabPanelP
   return (
     <div className="space-y-6">
       {/* #08 One-Page Visual Cheat Sheet */}
-      <section
+      {showCheatSheet && (
+        <section
         aria-labelledby="visual-guide-heading"
         className="rounded-2xl bg-white border border-[#E2E8F0] p-5 sm:p-6 space-y-4"
       >
@@ -178,7 +184,8 @@ export function ReviewTabPanel({ topic, onAskTutorExplainBack }: ReviewTabPanelP
             )}
           </div>
         )}
-      </section>
+        </section>
+      )}
 
       {/* #22 "Why does it behave like this?" Viva Bank */}
       <section

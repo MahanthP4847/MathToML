@@ -1,19 +1,18 @@
-# MATH to ML 🔺️ — Student Portal & Interactive Learning Workspace
+# Math-to-ML Bridge — Product Overview & Brief
 
-* **Author:** Prajwal (USN: 1RV25CI128) — Team: Jairaj S, Mahanth P, Prajwal, Ram Nithish D | Mentor: Dr. K. Viswavardhan Reddy (Dept. of CSE - AIML, RV College of Engineering)
 * **Date:** 2026-12-08
 
 ## Overview
 
-MATH to ML 🔺️ is an interactive web learning portal for undergraduate AI/ML and computing students. It bridges foundational Sem 1/2 engineering mathematics (Linear Algebra, Calculus, Probability) and Sem 3+ AI/ML algorithms and Python/NumPy code at the exact moment of use.
+Math-to-ML Bridge is an interactive web learning portal for students learning machine learning. It bridges foundational mathematics (Linear Algebra, Calculus, Probability, and Statistics) directly to AI/ML algorithms and Python/NumPy code at the exact moment of use.
 
 Instead of presenting static textbook chapters or black-box `model.fit()` calls, the portal follows a targeted six-stage loop:
 `Assess Knowledge → Identify Gaps → Trace Prerequisites → Learn Visually → Connect Math to Code → Practise & Reinforce`
 
-The interface uses a light, minimal workspace inspired by Linear and Stripe, organized around three views accessible from a collapsible left rail and a `Cmd+K` command palette:
-1. **Student Dashboard (3-Tier Bento Grid):** Readiness KPIs, a 10-node interactive Math Family Tree, a diagnostic-driven "Fix Only What You Forgot" checklist, a sentence-chunked Web Speech audio recap player, and tabbed reinforcement cards (3-Minute Real-Life Hooks, Smart Video Cards, and 4-Step Visual Cheat-Sheets).
-2. **Interactive Topic Studio (Split-Pane Workspace):** 5-Minute Pre-Lecture Quick Checks, a color-matched KaTeX-to-NumPy X-Ray with Symbol-to-Plain-English popovers and `+` expandable algebra steps, live "What If" sliders with synchronized matrix shape blocks, and a floating bar housing an anonymous "I'm Lost Here" signal and a "Concept & Viva Prep" drawer.
-3. **Faculty Starter Kit (Role Toggle):** A searchable notation alignment table mapping 1st-year engineering math symbols to 3rd-year AI/ML terminology, paired with a live Class Confusion Heatmap driven by student "I'm Lost Here" clicks.
+The interface uses a light, minimal workspace organized around three main views (`Home`, `Explore`, `My Learning`) and a `Cmd+K` command palette:
+1. **Home & My Learning:** Evidence-based recommendations, an interactive prerequisite map, a targeted "Fix Only What You Forgot" repair plan, and curated resources.
+2. **Interactive Topic Workspace:** Contextual Quick Checks, a color-matched + numbered KaTeX-to-NumPy X-Ray with Symbol-to-Plain-English translators and `+` expandable algebra steps, interactive "What If" simulations with matrix shape checking, Viva cards, and Explain-It-Back checks.
+3. **Teaching Kit View:** A searchable notation alignment table mapping foundational math symbols to AI/ML terminology.
 
 ## Analysis
 
@@ -28,7 +27,7 @@ The interface uses a light, minimal workspace inspired by Linear and Stripe, org
 ## Goals vs. Non-Goals
 
 * **In-Scope Goals:**
-  * 10-node interactive React Flow prerequisite graph (3 ML targets + 7 Sem 1/2 math foundations).
+  * 10-node interactive React Flow prerequisite graph (3 ML targets + 7 foundational math units).
   * Full interactive Topic Studio for *Gradient Descent* and *Eigenvalues & PCA* (NumPy-first X-Ray + read-only PyTorch tab, `+` algebra step toggles, live sliders, live matrix dimension blocks).
   * Preview Topic Studio for *Softmax & Cross-Entropy* (Diagnostic, Family Tree integration, 4-Step Visual Cheat-Sheet).
   * Client-side `localStorage` persistence driving Readiness Score, Gap Count, Family Tree node badges, "Fix Only What You Forgot" queue, and Faculty Confusion Heatmap.

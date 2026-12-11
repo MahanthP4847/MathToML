@@ -63,7 +63,7 @@ export function SettingsView() {
             Settings &amp; Accessibility
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#0B132B]">
-            Academic context, format preferences &amp; privacy
+            Format preferences, pacing &amp; privacy
           </h1>
         </div>
 

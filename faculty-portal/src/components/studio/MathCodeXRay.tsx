@@ -314,7 +314,7 @@ export function MathCodeXRay({
                     <span>{activeSymbol.plainEnglish}</span>
                   </div>
                   <div className="text-[11px] text-[#475569]">
-                    <span className="font-medium text-[#0F172A]">Sem 1/2 Equivalent:</span>{' '}
+                    <span className="font-medium text-[#0F172A]">Foundational Concept:</span>{' '}
                     {activeSymbol.sem1Equivalent}
                   </div>
                   <div className="text-[11px] font-mono text-[#059669] bg-white border border-emerald-100 rounded px-2 py-1 inline-block">
@@ -504,7 +504,7 @@ export function MathCodeXRay({
               <div className="flex items-center gap-1.5 text-[11px] text-[#475569] pt-0.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#059669] shrink-0" />
                 <span>
-                  <strong>Sem 1/2 Bridge:</strong> {activePair.sem1Bridge}
+                  <strong>Foundational bridge:</strong> {activePair.sem1Bridge}
                 </span>
               </div>
             </div>

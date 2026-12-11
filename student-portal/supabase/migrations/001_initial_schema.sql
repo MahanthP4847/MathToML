@@ -6,12 +6,12 @@
 -- 1. Profiles (1-to-1 with auth.users)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  display_name text not null default 'Student',
-  year text not null default 'Year 2',
-  semester text not null default 'Semester 3 (Provisional)',
-  subject_id text not null default 'aiml-math-bridge-demo',
+  display_name text not null default 'Learner',
+  year text not null default 'Self-paced',
+  semester text not null default 'General Track',
+  subject_id text not null default 'math-to-ml-bridge',
   preferences jsonb not null default '{"formatPreferences":["no-preference"]}'::jsonb,
-  timing_mode text not null default 'standard' check (timing_mode in ('standard', 'extended', 'untimed')),
+  timing_mode text not null default 'untimed' check (timing_mode in ('standard', 'extended', 'untimed')),
   completed_onboarding boolean not null default false,
   ai_consent_accepted boolean not null default false,
   timezone text not null default 'Asia/Kolkata',

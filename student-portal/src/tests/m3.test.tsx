@@ -751,7 +751,7 @@ describe('GroqTutorPanel & GroqApiKeyModal', () => {
 
     const topic = getTopicById('gradient-descent');
     renderWithPortal(
-      <GroqTutorPanel topic={topic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} />
+      <GroqTutorPanel topic={topic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} showDeveloperControls />
     );
 
     const badge = screen.getByTestId('tutor-calibration-badge');
@@ -851,7 +851,7 @@ describe('GroqTutorPanel & GroqApiKeyModal', () => {
 
     const topic = getTopicById('gradient-descent');
     renderWithPortal(
-      <GroqTutorPanel topic={topic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} />
+      <GroqTutorPanel topic={topic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} showDeveloperControls />
     );
 
     const input = screen.getByTestId('tutor-input') as HTMLInputElement;
@@ -981,7 +981,7 @@ describe('GroqTutorPanel & GroqApiKeyModal', () => {
     const pcaTopic = getTopicById('eigenvalues-pca');
 
     const { rerender } = renderWithPortal(
-      <GroqTutorPanel topic={gdTopic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} />
+      <GroqTutorPanel topic={gdTopic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} showDeveloperControls />
     );
 
     // User selects secondary model before slow /api/groq/status resolves
@@ -1013,7 +1013,7 @@ describe('GroqTutorPanel & GroqApiKeyModal', () => {
     // Switching topic isolates errorState
     rerender(
       <PortalProvider>
-        <GroqTutorPanel topic={pcaTopic} capabilityProfile={SAMPLE_ADVANCED_PROFILE} />
+        <GroqTutorPanel topic={pcaTopic} capabilityProfile={SAMPLE_ADVANCED_PROFILE} showDeveloperControls />
       </PortalProvider>
     );
     expect(screen.queryByTestId('tutor-error')).not.toBeInTheDocument();
@@ -1021,7 +1021,7 @@ describe('GroqTutorPanel & GroqApiKeyModal', () => {
     // Switch back to gdTopic -> errorState still cleared when saving valid key, without auto-calling /api/groq
     rerender(
       <PortalProvider>
-        <GroqTutorPanel topic={gdTopic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} />
+        <GroqTutorPanel topic={gdTopic} capabilityProfile={SAMPLE_BEGINNER_PROFILE} showDeveloperControls />
       </PortalProvider>
     );
     expect(screen.getByTestId('tutor-error')).toHaveTextContent('INVALID_API_KEY');

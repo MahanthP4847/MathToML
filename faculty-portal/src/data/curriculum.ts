@@ -2,7 +2,7 @@ import { DiagnosticQuiz, RealLifeHookDemo, TopicNode } from '@/types/portal';
 
 export const TOPIC_NODES: TopicNode[] = [
   // =========================================================================
-  // 7 SEM 1/2 FOUNDATION NODES (Left & Middle Columns in Math Family Tree)
+  // 7 FOUNDATIONAL MATH NODES (Left & Middle Columns in Math Family Tree)
   // =========================================================================
   {
     id: 'partial-derivatives',
@@ -10,7 +10,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Partial Derivatives',
     kind: 'math-foundation',
     depth: 'full',
-    semesterTag: 'Sem 1 • Multivariable Calculus',
+    semesterTag: 'Multivariable Calculus',
     prerequisites: [],
     position: { x: 40, y: 30 },
     summary: 'Measure how a loss function changes when you nudge one weight while freezing all other weights.',
@@ -132,7 +132,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Chain Rule',
     kind: 'math-foundation',
     depth: 'full',
-    semesterTag: 'Sem 1 • Differential Calculus',
+    semesterTag: 'Differential Calculus',
     prerequisites: [],
     position: { x: 40, y: 165 },
     summary: 'Multiply local derivatives through composed functions — the exact engine behind backpropagation.',
@@ -206,7 +206,7 @@ export const TOPIC_NODES: TopicNode[] = [
       title: 'Chain Rule = Backprop in 2 Minutes',
       durationLabel: '01:50',
       segments: [
-        { id: 'cr-a1', text: 'Students often fear backpropagation as mysterious neural magic, yet it is purely Sem 1 Chain Rule.', visualCue: 'dL/dw = (dL/dy_hat) * (dy_hat/dw)' },
+        { id: 'cr-a1', text: 'Students often fear backpropagation as mysterious neural magic, yet it is purely foundational Chain Rule.', visualCue: 'dL/dw = (dL/dy_hat) * (dy_hat/dw)' },
         { id: 'cr-a2', text: 'First, compute how sensitive the loss is to the final prediction: that is simply 2 times prediction minus truth.', visualCue: 'Outer slope: 2*(y_hat - y)/N' },
         { id: 'cr-a3', text: 'Next, multiply by how sensitive the prediction is to the weights, which is your input matrix X transposed.', visualCue: 'Inner slope: X.T @ outer_slope' },
       ],
@@ -262,7 +262,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Matrix Mult & .T',
     kind: 'math-foundation',
     depth: 'full',
-    semesterTag: 'Sem 1 • Linear Algebra',
+    semesterTag: 'Linear Algebra',
     prerequisites: [],
     position: { x: 40, y: 300 },
     summary: 'Align inner tensor shapes so N data samples batch-multiply cleanly in one vectorized CPU/GPU op.',
@@ -383,7 +383,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Dot Product & Proj',
     kind: 'math-foundation',
     depth: 'full',
-    semesterTag: 'Sem 1 • Vector Geometry',
+    semesterTag: 'Vector Geometry',
     prerequisites: [],
     position: { x: 40, y: 435 },
     summary: 'Measure directional alignment and project high-dimensional points onto a chosen unit axis.',
@@ -502,7 +502,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Covariance Matrix',
     kind: 'math-foundation',
     depth: 'full',
-    semesterTag: 'Sem 2 • Probability & Stats',
+    semesterTag: 'Probability & Statistics',
     prerequisites: [],
     position: { x: 40, y: 570 },
     summary: 'Capture spread per feature on the diagonal and pairwise redundancy off the diagonal.',
@@ -626,7 +626,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Eigenvalues & Vectors',
     kind: 'math-foundation',
     depth: 'full',
-    semesterTag: 'Sem 2 • Linear Algebra',
+    semesterTag: 'Linear Algebra · Eigenvalues',
     prerequisites: [],
     position: { x: 40, y: 705 },
     summary: 'Find the special invariant axes a matrix only stretches without rotating.',
@@ -745,7 +745,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Logs & Probability',
     kind: 'math-foundation',
     depth: 'preview',
-    semesterTag: 'Sem 2 • Probability & Calculus',
+    semesterTag: 'Probability & Calculus',
     prerequisites: [],
     position: { x: 40, y: 840 },
     summary: 'Turn products of probabilities into numerically stable sums via log-likelihood.',
@@ -871,7 +871,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Gradient Descent',
     kind: 'ml-target',
     depth: 'full',
-    semesterTag: 'Sem 3 • Optimization & Core ML',
+    semesterTag: 'Optimization & Core ML',
     prerequisites: ['partial-derivatives', 'chain-rule', 'matrix-mult-transpose'],
     position: { x: 460, y: 120 },
     summary:
@@ -938,7 +938,7 @@ export const TOPIC_NODES: TopicNode[] = [
       { stepNumber: 4, title: 'Downhill Step Update', latex: String.raw`\mathbf{w} \leftarrow \mathbf{w} - \alpha \mathbf{g}`, plainEnglish: 'Nudge weights opposite uphill slope scaled by α.', linkedTokenId: 'gd-lr' },
     ],
     explainBack: {
-      prompt: 'Summarize the 4-stage Gradient Descent loop in plain English as if explaining to a Sem 2 student.',
+      prompt: 'Summarize the 4-stage Gradient Descent loop in plain English as if explaining to someone new to ML.',
       checkpoints: [
         { id: 'gd-c1', label: 'Predict with X @ w and subtract truth y for residual error', keywords: ['predict', 'error', 'residual', 'subtract'] },
         { id: 'gd-c2', label: 'Use Chain Rule & X.T to accumulate each weight’s slope', keywords: ['chain', 'transpose', 'x.t', 'gradient', 'slope'] },
@@ -1040,7 +1040,7 @@ export const TOPIC_NODES: TopicNode[] = [
         pytorchLines: [6],
         accentHex: '#059669',
         plainEnglish: 'Propagates residual error back to every weight via transposed feature matrix X.T.',
-        sem1Bridge: 'Sem 1 Chain Rule inner derivative (d y_hat / dw = X) aligned via .T.',
+        sem1Bridge: 'Foundational Chain Rule inner derivative (d y_hat / dw = X) aligned via .T.',
       },
       {
         tokenId: 'gd-lr',
@@ -1109,7 +1109,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Eigenvalues & PCA',
     kind: 'ml-target',
     depth: 'full',
-    semesterTag: 'Sem 4 • Dimensionality Reduction',
+    semesterTag: 'Dimensionality Reduction',
     prerequisites: ['dot-product-projections', 'variance-covariance', 'eigen-basics'],
     position: { x: 460, y: 490 },
     summary:
@@ -1316,7 +1316,7 @@ export const TOPIC_NODES: TopicNode[] = [
     shortTitle: 'Softmax & Cross-Entropy',
     kind: 'ml-target',
     depth: 'preview',
-    semesterTag: 'Sem 4 • Classification & Deep Learning (Preview)',
+    semesterTag: 'Classification & Deep Learning',
     prerequisites: ['log-probability', 'partial-derivatives', 'chain-rule'],
     position: { x: 460, y: 780 },
     summary:

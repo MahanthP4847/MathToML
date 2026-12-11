@@ -106,7 +106,7 @@ function DiagnosticModalBody({
               {!result ? (
                 <>
                   <p className="text-xs text-[#64748B]">
-                    Each question checks 1 Sem 1/2 prerequisite node. Any missed concept is flagged{' '}
+                    Each question checks 1 foundational prerequisite node. Any missed concept is flagged{' '}
                     <span className="font-medium text-amber-700">Amber (Needs Refresh)</span> on your Math Family Tree and queued automatically.
                   </p>
 

@@ -19,3 +19,6 @@ tsconfig.tsbuildinfo
 .DS_Store
 Thumbs.db
 *.log
+
+# Private content-review notes (never publish)
+docs/private/

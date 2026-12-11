@@ -23,6 +23,7 @@ import {
 import { usePortal } from '@/context/PortalContext';
 import { MathText } from '@/components/MathText';
 import { CapabilityProfile, Quiz1AttemptDraft, TimingMode } from '@/types/portal';
+import type { ResponseEvidence } from '@/lib/personalization/types';
 
 export function CapabilityQuiz() {
   const { state } = usePortal();
@@ -52,7 +53,7 @@ function CapabilityQuizInner() {
     () => Boolean(existingDraft || typeof existingDeadline === 'number')
   );
   const [timingMode, setTimingMode] = useState<TimingMode>(
-    () => existingDraft?.timingMode ?? state.academicProfile.timingPreference ?? 'standard'
+    () => existingDraft?.timingMode ?? state.academicProfile.timingPreference ?? 'untimed'
   );
   const [answers, setAnswers] = useState<Array<number | null>>(() =>
     existingDraft?.answers?.length === questions.length
@@ -181,7 +182,30 @@ function CapabilityQuizInner() {
         attemptId: existingDraft?.attemptId,
       });
 
-      setCapabilityProfile(profile);
+      const responses: ResponseEvidence[] = questions.map((q, idx) => {
+        const selected = answersRef.current[idx];
+        const isUncertain = uncertainRef.current[idx] === true;
+        const hasAnswer =
+          typeof selected === 'number' && Number.isInteger(selected) && selected >= 0;
+        const outcome: ResponseEvidence['outcome'] = isUncertain
+          ? 'unknown'
+          : !hasAnswer
+          ? 'unanswered'
+          : selected === q.correctIndex
+          ? 'correct'
+          : 'incorrect';
+        return {
+          itemId: q.id,
+          itemVersion: profile.formVersion ?? 'q1-v2.0',
+          conceptId: topic.id,
+          selectedOptionId: hasAnswer && !isUncertain ? String(selected) : undefined,
+          outcome,
+          assisted: false,
+          answeredAt: profile.completedAt,
+        };
+      });
+
+      setCapabilityProfile(profile, responses);
       setSubmittedProfile(profile);
       setConfirmUnanswered(false);
     },
@@ -281,7 +305,7 @@ function CapabilityQuizInner() {
   const handleAbandonAndExit = () => {
     clearQuiz1Timer(topic.id);
     clearQuiz1Draft(topic.id);
-    setActiveStage('overview');
+    setActiveStage('studio');
   };
 
   const handleRetake = () => {
@@ -565,7 +589,7 @@ function CapabilityQuizInner() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveStage('overview')}
+              onClick={() => setActiveStage('studio')}
               className="min-h-[36px] px-3 py-1 rounded-lg bg-white border border-amber-300 font-semibold text-amber-950 cursor-pointer"
             >
               Leave (Keep Draft)

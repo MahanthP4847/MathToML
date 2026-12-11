@@ -64,7 +64,7 @@ export function FacultyStarterKit() {
             Faculty Cross-Subject Starter Kit
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A] mt-0.5">
-            1st-Year Math ↔ 3rd-Year AI/ML Notation & Confusion Heatmap
+            Foundational Math ↔ AI/ML Notation Reference
           </h1>
           <p className="text-xs text-[#64748B]">
             Align engineering mathematics vocabulary with ML code notation and inspect live anonymous &ldquo;I&apos;m Lost Here&rdquo; lecture hotspots.
@@ -139,7 +139,7 @@ export function FacultyStarterKit() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search notation, Sem 1 term, ML concept, or classroom example..."
+              placeholder="Search notation, foundational term, ML concept, or classroom example..."
               className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] outline-none focus:border-[#059669]"
             />
           </div>
@@ -165,8 +165,8 @@ export function FacultyStarterKit() {
           <table className="w-full text-left border-collapse table-fixed">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
-                <th className="py-2.5 px-4 w-[24%]">1st-Year Engineering Math</th>
-                <th className="py-2.5 px-4 w-[24%]">3rd-Year AI/ML Equivalent</th>
+                <th className="py-2.5 px-4 w-[24%]">Foundational Mathematics</th>
+                <th className="py-2.5 px-4 w-[24%]">AI/ML Equivalent</th>
                 <th className="py-2.5 px-4 w-[26%]">Plain-English Bridge</th>
                 <th className="py-2.5 px-4 w-[26%]">Classroom Example</th>
               </tr>

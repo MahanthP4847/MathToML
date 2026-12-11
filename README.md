@@ -5,12 +5,12 @@ Interactive mathematics-to-machine-learning learning portal built with Next.js, 
 ## Architecture
 
 - `student-portal/` (`http://localhost:3000`): Primary interactive student learning application featuring:
-  1. Dummy student login gate (`student@mathtoml.edu` / `math2ml-2026`)
-  2. Interactive topic & prerequisite selection across 10 `math-to-ml` topics
-  3. 10-minute capability assessment quiz (countdown timer, early submit, timeout auto-submit)
-  4. Adaptive Topic Studio with Math-to-Code X-Rays, interactive simulators, and Groq-powered AI tutoring calibrated to the student's Quiz 1 capability profile
-  5. In-course mastery verification quiz
-- `faculty-portal/` (`http://localhost:3001`): Companion terminology alignment view sharing the canonical 10-topic IDs and `LostSignalEvent` contract.
+  1. First-time welcome with optional personalization & discreet explore-without-personalization path
+  2. Cross-topic initial adaptive knowledge check (12–18 items, untimed default, "I don't know" unscored)
+  3. Three-destination navigation (`Home`, `Explore`, `My Learning`) + Profile Menu
+  4. Unified Topic Workspace (`Learn` & `Practice`) with Math-to-Code X-Rays, simulators, and an optional contextual AI Tutor drawer
+  5. Independent Concept Checks (`Demonstrated in check` / `Needs review`)
+- `faculty-portal/` (`http://localhost:3001`): Companion terminology alignment view sharing the canonical 10-topic IDs.
 
 ## Run Locally (`student-portal/`)
 

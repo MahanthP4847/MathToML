@@ -218,19 +218,19 @@ export function FacultyPortalApp() {
         {/* Kinetic Word-Morph Editorial Hero */}
         <KineticWordHero
           indexTag="00 / FACULTY"
-          eyebrow="RVCE Cross-Subject Alignment • Lecture Telemetry"
+          eyebrow="Cross-Subject Alignment • Teaching Reference"
           prefix="Align Math & AI"
           words={['Terminology.', 'Intuition.', 'Lectures.', 'Outcomes.']}
-          tags={['Notation Bridges', 'Classroom Examples', 'Confusion Heatmap']}
+          tags={['Notation Bridges', 'Classroom Examples', 'Topic Reference']}
           marqueeItems={[
             'df/dx → ∇w L(w)',
             'df/du · du/dx → Backpropagation',
             'A^T B → X.T @ err',
             'Av = λv → PCA Covariance Σv = λv',
             'proj_u(x) → Embedding Z = X_c @ V_k',
-            'Live Student Doubt Telemetry',
+            'Cross-Subject Math-to-ML Bridge',
           ]}
-          subtitle="Slightly different faculty alignment studio — bridging Sem 1/2 engineering math with Sem 3+ AI/ML notation and tracking live lecture doubt hotspots."
+          subtitle="Faculty alignment studio — bridging foundational mathematics with AI/ML notation and classroom examples."
           actions={
             <>
               <a
@@ -437,7 +437,7 @@ export function FacultyPortalApp() {
                   Teacher Cross-Subject Starter Kit (Hover / Click to Expand)
                 </h2>
                 <p className="text-[11px] text-[#64748B]">
-                  Shared terminology dictionary linking 1st-year engineering math symbols to 3rd-year AI/ML examples.
+                  Shared terminology dictionary linking foundational mathematics symbols to AI/ML examples.
                 </p>
               </div>
             </div>
@@ -515,7 +515,7 @@ export function FacultyPortalApp() {
                               {row.category}
                             </span>
                             <span className="text-xs sm:text-sm font-medium text-[#06281E] truncate">
-                              1st-Year: {row.sem1Term}
+                              Foundational Math: {row.sem1Term}
                             </span>
                           </div>
                           <div className="text-xs text-[#475569] overflow-x-auto py-0.5">
@@ -527,7 +527,7 @@ export function FacultyPortalApp() {
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] font-mono text-[#047857]">→ AI/ML</span>
                             <span className="text-xs sm:text-sm font-semibold text-[#047857] truncate">
-                              3rd-Year ML: {row.mlTerm}
+                              ML Concept: {row.mlTerm}
                             </span>
                           </div>
                           <div className="text-xs text-[#06281E] overflow-x-auto py-0.5">
@@ -664,7 +664,7 @@ export function FacultyPortalApp() {
                   autoFocus
                   value={paletteQuery}
                   onValueChange={setPaletteQuery}
-                  placeholder="Jump to Sem 1 -> ML terminology bridge or open Student Portal..."
+                  placeholder="Jump to foundational math -> ML terminology bridge or open Student Portal..."
                   className="w-full bg-transparent text-sm text-[#0F172A] placeholder:text-[#94A3B8] outline-none"
                 />
               </div>

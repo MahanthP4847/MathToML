@@ -11,6 +11,12 @@ import {
   sanitizeConceptText,
   validateGroqApiKeyFormat,
 } from '@/lib/groqPrompt';
+import type {
+  EvidenceState,
+  FormatPreference,
+  LearningGoal,
+  TutorEvidenceProjection,
+} from '@/lib/personalization/types';
 import { CapabilityLevel, CapabilityProfile, TopicId, TutorMode } from '@/types/portal';
 
 export const dynamic = 'force-dynamic';
@@ -58,6 +64,76 @@ function checkPerClientRateLimit(
 
 const VALID_LEVELS = new Set<CapabilityLevel>(['Beginner', 'Intermediate', 'Advanced']);
 const VALID_MODES = new Set<TutorMode>(['lesson', 'qa', 'explain-back']);
+const VALID_GOALS = new Set<LearningGoal>(['understand-ml', 'strengthen-math', 'understand-implementation']);
+const VALID_FORMATS = new Set<FormatPreference>(['worked-examples', 'visual', 'video', 'text']);
+const VALID_EVIDENCE_STATES = new Set<EvidenceState>([
+  'not_checked',
+  'developing',
+  'needs_review',
+  'demonstrated_in_check',
+]);
+
+function validateAndSanitizeTutorEvidence(
+  value: unknown,
+  expectedTopicId: TopicId
+): { ok: true; evidence: TutorEvidenceProjection | null } | { ok: false; error: string } {
+  if (value === undefined || value === null) {
+    return { ok: true, evidence: null };
+  }
+  if (!isPlainObject(value)) {
+    return { ok: false, error: 'tutorEvidence must be an object when provided.' };
+  }
+  const goals = Array.isArray(value.goals)
+    ? value.goals
+        .filter((g): g is LearningGoal => typeof g === 'string' && VALID_GOALS.has(g as LearningGoal))
+        .slice(0, 5)
+    : [];
+  const formatPreferences = Array.isArray(value.formatPreferences)
+    ? value.formatPreferences
+        .filter(
+          (f): f is FormatPreference =>
+            typeof f === 'string' && VALID_FORMATS.has(f as FormatPreference)
+        )
+        .slice(0, 6)
+    : [];
+  const rawConcepts = Array.isArray(value.concepts) ? value.concepts.slice(0, 12) : [];
+  const concepts: TutorEvidenceProjection['concepts'] = [];
+  for (const item of rawConcepts) {
+    if (!isPlainObject(item)) continue;
+    if (
+      typeof item.conceptId !== 'string' ||
+      typeof item.name !== 'string' ||
+      typeof item.state !== 'string' ||
+      !VALID_EVIDENCE_STATES.has(item.state as EvidenceState)
+    ) {
+      continue;
+    }
+    const correct =
+      typeof item.correct === 'number' && Number.isInteger(item.correct) && item.correct >= 0
+        ? Math.min(item.correct, 100)
+        : 0;
+    const incorrect =
+      typeof item.incorrect === 'number' && Number.isInteger(item.incorrect) && item.incorrect >= 0
+        ? Math.min(item.incorrect, 100)
+        : 0;
+    concepts.push({
+      conceptId: sanitizeConceptText(item.conceptId, 64),
+      name: sanitizeConceptText(item.name, 80),
+      state: item.state as EvidenceState,
+      correct,
+      incorrect,
+    });
+  }
+  return {
+    ok: true,
+    evidence: {
+      goals,
+      formatPreferences,
+      topicId: expectedTopicId,
+      concepts,
+    },
+  };
+}
 
 function invalidRequest(message: string) {
   return NextResponse.json(
@@ -331,6 +407,12 @@ export async function POST(req: NextRequest) {
   }
   const capabilityProfile = profileResult.profile;
 
+  const tutorEvidenceResult = validateAndSanitizeTutorEvidence(body.tutorEvidence, topic.id);
+  if (!tutorEvidenceResult.ok) {
+    return invalidRequest(tutorEvidenceResult.error);
+  }
+  const tutorEvidence = tutorEvidenceResult.evidence;
+
   let mode: TutorMode = 'qa';
   if (body.mode !== undefined) {
     if (typeof body.mode !== 'string' || !VALID_MODES.has(body.mode as TutorMode)) {
@@ -439,7 +521,8 @@ export async function POST(req: NextRequest) {
     topic,
     capabilityProfile,
     mode,
-    explainBackText
+    explainBackText,
+    tutorEvidence
   );
 
   const controller = new AbortController();

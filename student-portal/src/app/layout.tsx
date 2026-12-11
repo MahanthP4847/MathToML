@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'MATH to ML — Student Learning Portal',
+  title: 'Math-to-ML Bridge — Adaptive Math for Machine Learning',
   description:
-    'Interactive mathematics-to-machine-learning study portal featuring capability assessment, math-to-code X-Rays, adaptive Groq AI tutoring, and mastery quizzes.',
+    'Interactive mathematics-to-machine-learning learning portal with adaptive knowledge profiling, math-to-code X-Rays, simulations, and independent concept checks.',
 };
 
 export default function RootLayout({

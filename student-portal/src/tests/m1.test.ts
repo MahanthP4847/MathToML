@@ -164,7 +164,7 @@ describe('PortalContext topic selection, quizzes, sessionStorage key, and resets
     });
     expect(result.current.state.selectedTopicId).toBe('eigenvalues-pca');
     expect(result.current.state.activeStage).toBe('overview');
-    expect(result.current.state.activeView).toBe('dashboard');
+    expect(result.current.state.activeView).toBe('studio');
 
     act(() => {
       result.current.selectTopic('softmax-cross-entropy', 'studio');

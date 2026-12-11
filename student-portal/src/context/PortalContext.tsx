@@ -24,21 +24,50 @@ import { QUIZ1_DEFAULT_DURATION_SECONDS } from '@/lib/quizScoring';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import {
+  abandonAttempt,
+  advance as advanceEngineAttempt,
+  createAttempt,
+  EngineResult,
+  recordResponse as recordEngineResponse,
+  submitAttempt as submitEngineAttempt,
+} from '@/lib/personalization/engine';
+import {
+  buildMergedConceptEvidence,
+  createDefaultLearningProfile,
+  mapPersonalizationFormatsToAcademic,
+  migrateLearningProfile,
+} from '@/lib/personalization/migrate';
+import { recommend } from '@/lib/personalization/recommend';
+import type {
+  Confidence,
+  FormatPreference as PersonalizationFormatPreference,
+  QuestionItem,
+  ResponseEvidence,
+} from '@/lib/personalization/types';
+import {
   AcademicProfile,
   ActiveStage,
+  AssessmentAttempt,
   CapabilityProfile,
+  ConceptEvidenceSummary,
   DailyQuestRecord,
   DiagnosticResultRecord,
+  ExploreSection,
+  LearningGoal,
+  LearningProfile,
   LostSignalEvent,
   MasteryResult,
   MasteryStatus,
   NavigationReturnEntry,
   PortalState,
   Quiz1AttemptDraft,
+  Recommendation,
   StudentSession,
   StudioTab,
+  TimingMode,
   TopicId,
   TopicNode,
+  WorkspaceSection,
 } from '@/types/portal';
 
 const ACTIVE_SESSION_KEY = 'math_to_ml_active_session_v3';
@@ -56,13 +85,13 @@ const INITIAL_NODE_MASTERY: Record<string, MasteryStatus> = Object.fromEntries(
 );
 
 const DEFAULT_ACADEMIC_PROFILE: AcademicProfile = {
-  year: 'Year 2',
-  semester: 'Semester 3 (Provisional)',
-  subjectId: 'aiml-math-bridge-demo',
-  catalogLabel: 'Math-to-ML Bridge Demo Catalog (10 Reviewed Topics)',
+  year: 'Self-paced',
+  semester: 'General Track',
+  subjectId: 'math-to-ml-bridge',
+  catalogLabel: 'Math-to-ML Bridge Catalog (10 Topics)',
   completedOnboarding: false,
   formatPreferences: ['no-preference'],
-  timingPreference: 'standard',
+  timingPreference: 'untimed',
   aiConsentAccepted: false,
 };
 
@@ -91,6 +120,10 @@ function createInitialState(session: StudentSession | null = null): PortalState 
   return {
     session,
     academicProfile: { ...DEFAULT_ACADEMIC_PROFILE },
+    learningProfile: createDefaultLearningProfile(session?.studentId ?? ''),
+    assessmentAttempts: [],
+    savedResourceIds: [],
+    exploreFilter: 'topics',
     activeStage: session ? 'home' : 'topics',
     activeView: 'dashboard',
     selectedTopicId: 'gradient-descent',
@@ -281,10 +314,51 @@ function parseStateFromRaw(raw: string | null, session: StudentSession | null): 
         )
       : [];
 
+    const academicProfile = sanitizeAcademicProfile(parsed.academicProfile);
+
+    // Never import another user's or demo account's personalization attempts into this user's state
+    const assessmentAttempts: AssessmentAttempt[] = Array.isArray(parsed.assessmentAttempts)
+      ? parsed.assessmentAttempts.filter(
+          (item): item is AssessmentAttempt =>
+            isPlainObject(item) &&
+            typeof item.id === 'string' &&
+            typeof item.kind === 'string' &&
+            Array.isArray(item.itemIds) &&
+            Array.isArray(item.responses) &&
+            (typeof item.ownerId !== 'string' ||
+              item.ownerId === '' ||
+              item.ownerId === parsedSession.studentId)
+        )
+      : [];
+
+    const savedResourceIds: string[] = Array.isArray(parsed.savedResourceIds)
+      ? Array.from(
+          new Set(
+            parsed.savedResourceIds.filter(
+              (id): id is string => typeof id === 'string' && id.trim().length > 0
+            )
+          )
+        ).slice(0, 100)
+      : [];
+
+    const exploreFilter: ExploreSection =
+      parsed.exploreFilter === 'resources' || activeStage === 'resources' ? 'resources' : 'topics';
+
+    const learningProfile = migrateLearningProfile({
+      ownerId: parsedSession.studentId,
+      rawLearningProfile: parsed.learningProfile,
+      academicProfile,
+      attempts: assessmentAttempts,
+    });
+
     return {
       session: parsedSession,
-      academicProfile: sanitizeAcademicProfile(parsed.academicProfile),
-      activeStage,
+      academicProfile,
+      learningProfile,
+      assessmentAttempts,
+      savedResourceIds,
+      exploreFilter,
+      activeStage: activeStage === 'resources' ? 'topics' : activeStage,
       activeView,
       selectedTopicId,
       activeStudioTab,
@@ -371,6 +445,11 @@ function writePortalState(next: PortalState) {
       const isFresh =
         next.activeStage === INITIAL_STATE.activeStage &&
         next.selectedTopicId === INITIAL_STATE.selectedTopicId &&
+        next.exploreFilter === INITIAL_STATE.exploreFilter &&
+        next.savedResourceIds.length === 0 &&
+        next.assessmentAttempts.length === 0 &&
+        next.learningProfile.initialStatus === 'not_started' &&
+        next.learningProfile.goals.length === 0 &&
         Object.keys(next.capabilityProfiles).length === 0 &&
         Object.keys(next.masteryResults).length === 0 &&
         Object.keys(next.quiz1Deadlines).length === 0 &&
@@ -466,7 +545,7 @@ interface PortalContextValue {
   clearQuiz1Timer: (topicId: TopicId) => void;
   saveQuiz1Draft: (draft: Quiz1AttemptDraft) => void;
   clearQuiz1Draft: (topicId: TopicId) => void;
-  setCapabilityProfile: (profile: CapabilityProfile) => void;
+  setCapabilityProfile: (profile: CapabilityProfile, responses?: ResponseEvidence[]) => void;
   setMasteryResult: (result: MasteryResult) => void;
   toggleRepairUnitComplete: (topicId: TopicId, unitId: string) => void;
   dismissRepairUnit: (topicId: TopicId, unitId: string) => void;
@@ -475,6 +554,30 @@ interface PortalContextValue {
   setGroqApiKey: (key: string) => void;
   resetProgress: () => void;
   resetDemoState: () => void;
+  // Stage 2 Personalization API
+  conceptEvidence: Record<string, ConceptEvidenceSummary>;
+  recommendation: Recommendation;
+  activeInitialAttempt: AssessmentAttempt | null;
+  setLearningGoalsAndFormats: (
+    goals: LearningGoal[],
+    formatPreferences: PersonalizationFormatPreference[],
+    timingPreference?: TimingMode
+  ) => void;
+  startInitialAssessment: (options?: { timingPreference?: TimingMode; isRetake?: boolean }) => AssessmentAttempt;
+  recordInitialResponse: (input: {
+    itemId: string;
+    selectedOptionId?: string;
+    unknown?: boolean;
+    confidence?: Confidence;
+    timeMs?: number;
+  }) => EngineResult;
+  advanceInitialAssessment: () => QuestionItem | null;
+  submitInitialAssessment: () => AssessmentAttempt | null;
+  abandonInitialAssessment: () => void;
+  skipPersonalization: () => void;
+  toggleSavedResource: (resourceId: string) => void;
+  openExploreSection: (section: ExploreSection) => void;
+  updateLastLearningLocation: (topicId: TopicId, section: WorkspaceSection) => void;
   diagnosticModalTopicId: string | null;
   commandPaletteOpen: boolean;
   setCommandPaletteOpen: (open: boolean) => void;
@@ -584,18 +687,32 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           ? current
           : createInitialState(cloudSession);
 
+      const mergedCapability = { ...base.capabilityProfiles, ...capabilityProfiles };
+      const mergedMastery = { ...base.masteryResults, ...masteryResults };
+      const cloudSavedResources = Array.isArray(cloudProfileRow?.saved_resource_ids)
+        ? (cloudProfileRow.saved_resource_ids as string[])
+        : base.savedResourceIds;
+      const migratedLearningProfile = migrateLearningProfile({
+        ownerId: cloudSession.studentId,
+        rawLearningProfile: cloudProfileRow?.learning_profile ?? base.learningProfile,
+        academicProfile: cloudAcademic,
+        attempts: base.assessmentAttempts,
+      });
+
       writePortalState({
         ...base,
         session: cloudSession,
         academicProfile: cloudAcademic,
+        learningProfile: migratedLearningProfile,
+        savedResourceIds: cloudSavedResources,
         activeStage:
           current.session?.studentId === cloudSession.studentId
             ? current.activeStage
-            : cloudAcademic.completedOnboarding
+            : cloudAcademic.completedOnboarding || migratedLearningProfile.initialStatus !== 'not_started'
             ? 'home'
             : 'onboarding',
-        capabilityProfiles: { ...base.capabilityProfiles, ...capabilityProfiles },
-        masteryResults: { ...base.masteryResults, ...masteryResults },
+        capabilityProfiles: mergedCapability,
+        masteryResults: mergedMastery,
         nodeMastery: { ...base.nodeMastery, ...nodeMastery },
       });
     } catch {
@@ -748,13 +865,19 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       }
 
       const base = existingUserState ?? createInitialState(nextSession);
-      const landingStage: ActiveStage = base.academicProfile.completedOnboarding
-        ? 'home'
-        : 'onboarding';
+      const landingStage: ActiveStage =
+        base.academicProfile.completedOnboarding ||
+        base.learningProfile.initialStatus !== 'not_started'
+          ? 'home'
+          : 'onboarding';
 
       writePortalState({
         ...base,
         session: nextSession,
+        learningProfile: {
+          ...base.learningProfile,
+          ownerId: nextSession.studentId,
+        },
         activeStage: landingStage,
         activeView: 'dashboard',
       });
@@ -889,19 +1012,27 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     (topicId: TopicId, stage?: ActiveStage, tab?: StudioTab) => {
       if (!VALID_TOPIC_IDS.has(topicId)) return;
       updatePortalState((prev) => {
-        const nextStage = stage ?? prev.activeStage;
+        const nextStage = stage === 'resources' ? 'topics' : (stage ?? prev.activeStage);
         const nextTab = tab ?? prev.activeStudioTab;
         const visitedTopics = prev.visitedTopics.includes(topicId)
           ? prev.visitedTopics
           : [topicId, ...prev.visitedTopics].slice(0, 10);
         syncBrowserUrl(nextStage, topicId, nextTab);
+        const lastSection: WorkspaceSection =
+          nextTab === 'experiment' || nextTab === 'review' ? 'practice' : 'learn';
         return {
           ...prev,
           selectedTopicId: topicId,
           activeStage: nextStage,
           activeStudioTab: nextTab,
-          activeView: nextStage === 'studio' || nextStage === 'quiz2' ? 'studio' : 'dashboard',
+          exploreFilter: stage === 'resources' ? 'resources' : prev.exploreFilter,
+          activeView: nextStage === 'studio' || nextStage === 'quiz2' || nextStage === 'overview' ? 'studio' : 'dashboard',
           visitedTopics,
+          learningProfile: {
+            ...prev.learningProfile,
+            lastTopicId: topicId,
+            lastSection: nextStage === 'studio' ? lastSection : prev.learningProfile.lastSection,
+          },
         };
       });
     },
@@ -912,11 +1043,18 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     (stage: ActiveStage) => {
       if (!VALID_STAGES.has(stage)) return;
       updatePortalState((prev) => {
-        syncBrowserUrl(stage, prev.selectedTopicId, prev.activeStudioTab);
+        const normalizedStage: ActiveStage = stage === 'resources' ? 'topics' : stage;
+        const nextExploreFilter: ExploreSection =
+          stage === 'resources' ? 'resources' : stage === 'topics' ? prev.exploreFilter : prev.exploreFilter;
+        syncBrowserUrl(normalizedStage, prev.selectedTopicId, prev.activeStudioTab);
         return {
           ...prev,
-          activeStage: stage,
-          activeView: stage === 'studio' || stage === 'quiz2' ? 'studio' : 'dashboard',
+          activeStage: normalizedStage,
+          exploreFilter: nextExploreFilter,
+          activeView:
+            normalizedStage === 'studio' || normalizedStage === 'quiz2' || normalizedStage === 'overview'
+              ? 'studio'
+              : 'dashboard',
         };
       });
     },
@@ -1035,7 +1173,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setCapabilityProfile = useCallback(
-    (profile: CapabilityProfile) => {
+    (profile: CapabilityProfile, responses?: ResponseEvidence[]) => {
       updatePortalState((prev) => {
         const nextDeadlines = { ...prev.quiz1Deadlines };
         delete nextDeadlines[profile.topicId];
@@ -1051,6 +1189,31 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           : 'needs-refresh';
         const prevHist = prev.capabilityHistory[profile.topicId] ?? [];
 
+        let nextAttempts = prev.assessmentAttempts;
+        if (responses && responses.length > 0) {
+          const attId = profile.attemptId ?? `diag-${profile.topicId}-${Date.now()}`;
+          const newAttempt: AssessmentAttempt = {
+            id: attId,
+            ownerId: prev.session?.studentId ?? '',
+            kind: 'topic_diagnostic',
+            topicId: profile.topicId,
+            bankVersion: profile.formVersion ?? 'q1-v2.0',
+            seed: profile.topicId,
+            goals: prev.learningProfile.goals,
+            itemIds: responses.map((r) => r.itemId),
+            status: 'submitted',
+            responses,
+            startedAt: profile.completedAt,
+            submittedAt: profile.completedAt,
+            minItems: responses.length,
+            maxItems: responses.length,
+          };
+          nextAttempts = [
+            newAttempt,
+            ...prev.assessmentAttempts.filter((a) => a.id !== attId),
+          ].slice(0, 40);
+        }
+
         return {
           ...prev,
           capabilityProfiles: {
@@ -1061,6 +1224,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             ...prev.capabilityHistory,
             [profile.topicId]: [profile, ...prevHist].slice(0, 10),
           },
+          assessmentAttempts: nextAttempts,
           quiz1Deadlines: nextDeadlines,
           quiz1Drafts: nextDrafts,
           nodeMastery: {
@@ -1077,6 +1241,40 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     (result: MasteryResult) => {
       updatePortalState((prev) => {
         const prevHist = prev.masteryHistory[result.topicId] ?? [];
+        let nextAttempts = prev.assessmentAttempts;
+        if (result.questionResults.length > 0) {
+          const attId = result.attemptId ?? `check-${result.topicId}-${Date.now()}`;
+          const responses: ResponseEvidence[] = result.questionResults.map((qr) => ({
+            itemId: qr.questionId,
+            itemVersion: result.formVersion ?? 'v1',
+            conceptId: result.topicId,
+            selectedOptionId: String(qr.selectedIndex),
+            outcome: qr.isCorrect ? 'correct' : 'incorrect',
+            assisted: false,
+            answeredAt: result.completedAt,
+          }));
+          const newAttempt: AssessmentAttempt = {
+            id: attId,
+            ownerId: prev.session?.studentId ?? '',
+            kind: 'independent_check',
+            topicId: result.topicId,
+            bankVersion: result.formVersion ?? 'v1',
+            seed: result.topicId,
+            goals: prev.learningProfile.goals,
+            itemIds: responses.map((r) => r.itemId),
+            status: 'submitted',
+            responses,
+            startedAt: result.completedAt,
+            submittedAt: result.completedAt,
+            minItems: responses.length,
+            maxItems: responses.length,
+          };
+          nextAttempts = [
+            newAttempt,
+            ...prev.assessmentAttempts.filter((a) => a.id !== attId),
+          ].slice(0, 40);
+        }
+
         return {
           ...prev,
           masteryResults: {
@@ -1087,6 +1285,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             ...prev.masteryHistory,
             [result.topicId]: [result, ...prevHist].slice(0, 10),
           },
+          assessmentAttempts: nextAttempts,
           nodeMastery: {
             ...prev.nodeMastery,
             [result.topicId]: result.passed ? 'solid' : 'needs-refresh',
@@ -1211,12 +1410,338 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const resetProgress = useCallback(() => {
     updatePortalState((prev) => ({
       ...createInitialState(prev.session),
-      academicProfile: prev.academicProfile,
+      academicProfile: {
+        ...prev.academicProfile,
+        completedOnboarding: true,
+      },
+      learningProfile: createDefaultLearningProfile(prev.session?.studentId ?? ''),
       activeStage: 'home',
       sidebarCollapsed: prev.sidebarCollapsed,
     }));
     setDiagnosticModalTopicId(null);
   }, [updatePortalState]);
+
+  const setLearningGoalsAndFormats = useCallback(
+    (
+      goals: LearningGoal[],
+      formatPreferences: PersonalizationFormatPreference[],
+      timingPreference?: TimingMode
+    ) => {
+      updatePortalState((prev) => {
+        const nextAcademic: AcademicProfile = {
+          ...prev.academicProfile,
+          formatPreferences: mapPersonalizationFormatsToAcademic(formatPreferences),
+          timingPreference: timingPreference ?? prev.academicProfile.timingPreference,
+          completedOnboarding: true,
+        };
+        const nextLearningProfile: LearningProfile = {
+          ...prev.learningProfile,
+          ownerId: prev.session?.studentId ?? prev.learningProfile.ownerId,
+          goals: [...goals],
+          formatPreferences: [...formatPreferences],
+        };
+        if (isSupabaseConfigured()) {
+          void fetch('/api/profile', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              formatPreferences: nextAcademic.formatPreferences,
+              timingPreference: nextAcademic.timingPreference,
+              completedOnboarding: true,
+              learningProfile: nextLearningProfile,
+            }),
+          }).catch(() => {});
+        }
+        return {
+          ...prev,
+          academicProfile: nextAcademic,
+          learningProfile: nextLearningProfile,
+        };
+      });
+    },
+    [updatePortalState]
+  );
+
+  const startInitialAssessment = useCallback(
+    (options?: { timingPreference?: TimingMode; isRetake?: boolean }): AssessmentAttempt => {
+      const current = readPortalSnapshot();
+      const ownerId = current.session?.studentId ?? 'anonymous-local';
+      const existingActive = current.assessmentAttempts.find(
+        (a) =>
+          a.id === current.learningProfile.activeAttemptId &&
+          a.kind === 'initial_profile' &&
+          a.status === 'in_progress'
+      );
+      if (existingActive && !options?.isRetake) {
+        return existingActive;
+      }
+
+      const priorItemIds = Array.from(
+        new Set(
+          current.assessmentAttempts
+            .filter((a) => a.kind === 'initial_profile')
+            .flatMap((a) => a.itemIds)
+        )
+      );
+      const timing = options?.timingPreference ?? current.academicProfile.timingPreference;
+      const timerSeconds =
+        timing === 'untimed' ? null : timing === 'extended' ? 1800 : 900;
+      const attemptCount = current.assessmentAttempts.filter(
+        (a) => a.kind === 'initial_profile'
+      ).length;
+      const id = `init-${Date.now()}-${attemptCount + 1}`;
+      const attempt = createAttempt({
+        id,
+        ownerId,
+        kind: 'initial_profile',
+        goals: current.learningProfile.goals,
+        seed: `${ownerId}-${attemptCount + 1}`,
+        now: new Date().toISOString(),
+        timerSeconds,
+        priorItemIds,
+      });
+
+      updatePortalState((prev) => ({
+        ...prev,
+        academicProfile: {
+          ...prev.academicProfile,
+          completedOnboarding: true,
+          timingPreference: timing,
+        },
+        learningProfile: {
+          ...prev.learningProfile,
+          ownerId,
+          initialStatus: prev.learningProfile.initialStatus === 'completed' ? 'completed' : 'in_progress',
+          activeAttemptId: attempt.id,
+        },
+        assessmentAttempts: [
+          attempt,
+          ...prev.assessmentAttempts.map((a) =>
+            a.kind === 'initial_profile' && a.status === 'in_progress'
+              ? abandonAttempt(a, new Date().toISOString())
+              : a
+          ),
+        ].slice(0, 40),
+      }));
+
+      return attempt;
+    },
+    [updatePortalState]
+  );
+
+  const recordInitialResponse = useCallback(
+    (input: {
+      itemId: string;
+      selectedOptionId?: string;
+      unknown?: boolean;
+      confidence?: Confidence;
+      timeMs?: number;
+    }): EngineResult => {
+      let latestResult: EngineResult = {
+        attempt: createAttempt({
+          id: 'noop',
+          ownerId: '',
+          kind: 'initial_profile',
+          goals: [],
+          seed: 'noop',
+          now: new Date().toISOString(),
+        }),
+        error: 'ATTEMPT_CLOSED',
+      };
+
+      updatePortalState((prev) => {
+        const activeId = prev.learningProfile.activeAttemptId;
+        const target = prev.assessmentAttempts.find(
+          (a) => a.id === activeId && a.status === 'in_progress'
+        );
+        if (!target) {
+          return prev;
+        }
+        const res = recordEngineResponse(target, {
+          ...input,
+          now: new Date().toISOString(),
+        });
+        latestResult = res;
+        if (res.error) return prev;
+        return {
+          ...prev,
+          assessmentAttempts: prev.assessmentAttempts.map((a) =>
+            a.id === target.id ? res.attempt : a
+          ),
+        };
+      });
+
+      return latestResult;
+    },
+    [updatePortalState]
+  );
+
+  const advanceInitialAssessment = useCallback((): QuestionItem | null => {
+    let nextItem: QuestionItem | null = null;
+    updatePortalState((prev) => {
+      const activeId = prev.learningProfile.activeAttemptId;
+      const target = prev.assessmentAttempts.find(
+        (a) => a.id === activeId && a.status === 'in_progress'
+      );
+      if (!target) return prev;
+      const res = advanceEngineAttempt(target);
+      nextItem = res.next;
+      return {
+        ...prev,
+        assessmentAttempts: prev.assessmentAttempts.map((a) =>
+          a.id === target.id ? res.attempt : a
+        ),
+      };
+    });
+    return nextItem;
+  }, [updatePortalState]);
+
+  const submitInitialAssessment = useCallback((): AssessmentAttempt | null => {
+    let submitted: AssessmentAttempt | null = null;
+    updatePortalState((prev) => {
+      const activeId = prev.learningProfile.activeAttemptId;
+      const target = prev.assessmentAttempts.find((a) => a.id === activeId);
+      if (!target) return prev;
+      const now = new Date().toISOString();
+      const done = submitEngineAttempt(target, now);
+      submitted = done;
+      const nextLearningProfile: LearningProfile = {
+        ...prev.learningProfile,
+        ownerId: prev.session?.studentId ?? prev.learningProfile.ownerId,
+        initialStatus: 'completed',
+        activeAttemptId: undefined,
+      };
+      if (isSupabaseConfigured()) {
+        void fetch('/api/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            completedOnboarding: true,
+            learningProfile: nextLearningProfile,
+          }),
+        }).catch(() => {});
+      }
+      return {
+        ...prev,
+        academicProfile: {
+          ...prev.academicProfile,
+          completedOnboarding: true,
+        },
+        learningProfile: nextLearningProfile,
+        assessmentAttempts: prev.assessmentAttempts.map((a) =>
+          a.id === target.id ? done : a
+        ),
+      };
+    });
+    return submitted;
+  }, [updatePortalState]);
+
+  const abandonInitialAssessment = useCallback(() => {
+    updatePortalState((prev) => {
+      const activeId = prev.learningProfile.activeAttemptId;
+      const now = new Date().toISOString();
+      return {
+        ...prev,
+        learningProfile: {
+          ...prev.learningProfile,
+          activeAttemptId: undefined,
+          initialStatus:
+            prev.learningProfile.initialStatus === 'in_progress'
+              ? 'not_started'
+              : prev.learningProfile.initialStatus,
+        },
+        assessmentAttempts: prev.assessmentAttempts.map((a) =>
+          a.id === activeId ? abandonAttempt(a, now) : a
+        ),
+      };
+    });
+  }, [updatePortalState]);
+
+  const skipPersonalization = useCallback(() => {
+    updatePortalState((prev) => {
+      const nextLearningProfile: LearningProfile = {
+        ...prev.learningProfile,
+        ownerId: prev.session?.studentId ?? prev.learningProfile.ownerId,
+        initialStatus:
+          prev.learningProfile.initialStatus === 'completed' ? 'completed' : 'skipped',
+        activeAttemptId: undefined,
+      };
+      if (isSupabaseConfigured()) {
+        void fetch('/api/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            completedOnboarding: true,
+            learningProfile: nextLearningProfile,
+          }),
+        }).catch(() => {});
+      }
+      syncBrowserUrl('topics', prev.selectedTopicId, prev.activeStudioTab);
+      return {
+        ...prev,
+        academicProfile: {
+          ...prev.academicProfile,
+          completedOnboarding: true,
+        },
+        learningProfile: nextLearningProfile,
+        activeStage: 'topics',
+        activeView: 'dashboard',
+        exploreFilter: 'topics',
+      };
+    });
+  }, [syncBrowserUrl, updatePortalState]);
+
+  const toggleSavedResource = useCallback(
+    (resourceId: string) => {
+      updatePortalState((prev) => {
+        const exists = prev.savedResourceIds.includes(resourceId);
+        const nextSaved = exists
+          ? prev.savedResourceIds.filter((id) => id !== resourceId)
+          : [resourceId, ...prev.savedResourceIds].slice(0, 100);
+        if (isSupabaseConfigured()) {
+          void fetch('/api/profile', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ savedResourceIds: nextSaved }),
+          }).catch(() => {});
+        }
+        return {
+          ...prev,
+          savedResourceIds: nextSaved,
+        };
+      });
+    },
+    [updatePortalState]
+  );
+
+  const openExploreSection = useCallback(
+    (section: ExploreSection) => {
+      updatePortalState((prev) => {
+        syncBrowserUrl('topics', prev.selectedTopicId, prev.activeStudioTab);
+        return {
+          ...prev,
+          activeStage: 'topics',
+          activeView: 'dashboard',
+          exploreFilter: section,
+        };
+      });
+    },
+    [syncBrowserUrl, updatePortalState]
+  );
+
+  const updateLastLearningLocation = useCallback(
+    (topicId: TopicId, section: WorkspaceSection) => {
+      updatePortalState((prev) => ({
+        ...prev,
+        learningProfile: {
+          ...prev.learningProfile,
+          lastTopicId: topicId,
+          lastSection: section,
+        },
+      }));
+    },
+    [updatePortalState]
+  );
 
   const resetDemoState = useCallback(() => {
     logout();
@@ -1339,11 +1864,55 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     [state.nodeMastery]
   );
 
+  const activeInitialAttempt = useMemo(
+    () =>
+      state.assessmentAttempts.find(
+        (a) =>
+          a.id === state.learningProfile.activeAttemptId &&
+          a.kind === 'initial_profile' &&
+          a.status === 'in_progress'
+      ) ?? null,
+    [state.assessmentAttempts, state.learningProfile.activeAttemptId]
+  );
+
+  const conceptEvidence = useMemo(
+    () =>
+      buildMergedConceptEvidence({
+        attempts: state.assessmentAttempts,
+        capabilityProfiles: state.capabilityProfiles,
+        masteryResults: state.masteryResults,
+      }),
+    [state.assessmentAttempts, state.capabilityProfiles, state.masteryResults]
+  );
+
+  const recommendation = useMemo(
+    () =>
+      recommend({
+        profile: state.learningProfile,
+        evidence: conceptEvidence,
+        hasResumableAttempt: Boolean(activeInitialAttempt),
+        lastTopicId:
+          state.learningProfile.lastTopicId ??
+          (state.visitedTopics.length > 0 ? state.selectedTopicId : undefined),
+      }),
+    [
+      activeInitialAttempt,
+      conceptEvidence,
+      state.learningProfile,
+      state.selectedTopicId,
+      state.visitedTopics.length,
+    ]
+  );
+
   const recommendedTopic = useMemo(() => {
+    if (recommendation.topicId) {
+      const found = TOPIC_NODES.find((n) => n.id === recommendation.topicId);
+      if (found) return found;
+    }
     const firstGap = activeGapNodes[0];
     if (firstGap) return firstGap;
     return TOPIC_NODES.find((n) => n.id === state.selectedTopicId) ?? TOPIC_NODES[7];
-  }, [activeGapNodes, state.selectedTopicId]);
+  }, [activeGapNodes, recommendation.topicId, state.selectedTopicId]);
 
   const value = useMemo<PortalContextValue>(
     () => ({
@@ -1377,6 +1946,19 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       setGroqApiKey,
       resetProgress,
       resetDemoState,
+      conceptEvidence,
+      recommendation,
+      activeInitialAttempt,
+      setLearningGoalsAndFormats,
+      startInitialAssessment,
+      recordInitialResponse,
+      advanceInitialAssessment,
+      submitInitialAssessment,
+      abandonInitialAssessment,
+      skipPersonalization,
+      toggleSavedResource,
+      openExploreSection,
+      updateLastLearningLocation,
       diagnosticModalTopicId,
       commandPaletteOpen,
       setCommandPaletteOpen,
@@ -1423,6 +2005,19 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       setGroqApiKey,
       resetProgress,
       resetDemoState,
+      conceptEvidence,
+      recommendation,
+      activeInitialAttempt,
+      setLearningGoalsAndFormats,
+      startInitialAssessment,
+      recordInitialResponse,
+      advanceInitialAssessment,
+      submitInitialAssessment,
+      abandonInitialAssessment,
+      skipPersonalization,
+      toggleSavedResource,
+      openExploreSection,
+      updateLastLearningLocation,
       diagnosticModalTopicId,
       commandPaletteOpen,
       setActiveView,

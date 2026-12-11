@@ -1,3 +1,13 @@
+import type {
+  AssessmentAttempt,
+  ConceptEvidenceSummary,
+  FormatPreference as PersonalizationFormatPreference,
+  LearningGoal,
+  LearningProfile,
+  Recommendation,
+  TutorEvidenceProjection,
+} from '@/lib/personalization/types';
+
 export type NodeKind = 'ml-target' | 'math-foundation';
 export type TopicDepth = 'full' | 'preview';
 export type MasteryStatus = 'unchecked' | 'needs-refresh' | 'solid';
@@ -44,6 +54,8 @@ export type ActiveStage =
   | 'teaching-kit';
 
 export type StudioTab = 'understand' | 'math' | 'code' | 'experiment' | 'review';
+export type WorkspaceSection = 'learn' | 'practice';
+export type ExploreSection = 'topics' | 'resources';
 export type TimingMode = 'standard' | 'extended' | 'untimed';
 export type LearningFormatPreference =
   | 'text'
@@ -382,6 +394,10 @@ export interface DiagnosticResultRecord {
 export interface PortalState {
   session: StudentSession | null;
   academicProfile: AcademicProfile;
+  learningProfile: LearningProfile;
+  assessmentAttempts: AssessmentAttempt[];
+  savedResourceIds: string[];
+  exploreFilter: ExploreSection;
   activeStage: ActiveStage;
   activeView: 'dashboard' | 'studio';
   selectedTopicId: TopicId;
@@ -403,3 +419,13 @@ export interface PortalState {
   lostSignals: LostSignalEvent[];
   sidebarCollapsed: boolean;
 }
+
+export type {
+  AssessmentAttempt,
+  ConceptEvidenceSummary,
+  LearningGoal,
+  LearningProfile,
+  PersonalizationFormatPreference,
+  Recommendation,
+  TutorEvidenceProjection,
+};

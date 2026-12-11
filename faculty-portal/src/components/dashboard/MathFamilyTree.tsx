@@ -215,7 +215,7 @@ export function MathFamilyTree() {
           <div>
             <h2 className="text-sm font-semibold text-[#0F172A]">Math Family Tree & Reverse Search</h2>
             <p className="text-[11px] text-[#64748B]">
-              Filter by keyword or trace an ML node to its Sem 1/2 prerequisites. Click any node to open Studio.
+              Filter by keyword or trace an ML node to its foundational prerequisites. Click any node to open Studio.
             </p>
           </div>
         </div>
@@ -227,7 +227,7 @@ export function MathFamilyTree() {
               type="text"
               value={treeSearch}
               onChange={(e) => setTreeSearch(e.target.value)}
-              placeholder="Filter node or Sem..."
+              placeholder="Filter node or topic..."
               className="w-[155px] pl-7 pr-6 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] text-[#0F172A] placeholder:text-[#94A3B8] outline-none focus:border-[#059669]"
             />
             {treeSearch && (

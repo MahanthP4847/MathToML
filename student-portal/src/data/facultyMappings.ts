@@ -10,7 +10,7 @@ export const FACULTY_MAPPINGS: FacultyMappingRow[] = [
     mlTerm: 'Weight Gradient Vector',
     mlLatex: String.raw`\nabla_{\mathbf{w}} \mathcal{L}(\mathbf{w})`,
     plainBridge:
-      'Same multi-variable slope from Sem 1 Calculus — ML simply packages all partial derivatives with respect to every model weight into one NumPy array.',
+      'Same multi-variable slope from foundational calculus — ML simply packages all partial derivatives with respect to every model weight into one NumPy array.',
     classroomExample:
       'Ask students: "If increasing weight w_2 raises MSE error, which sign should -alpha * dL/dw_2 have?"',
   },
@@ -23,7 +23,7 @@ export const FACULTY_MAPPINGS: FacultyMappingRow[] = [
     mlTerm: 'Backpropagation Error Signal',
     mlLatex: String.raw`\frac{\partial \mathcal{L}}{\partial \mathbf{w}} = \frac{\partial \mathcal{L}}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial \mathbf{w}}`,
     plainBridge:
-      'Backpropagation is literally Sem 1 Chain Rule multiplied backward from the loss scalar to each parameter matrix, caching forward activations.',
+      'Backpropagation is literally foundational Chain Rule multiplied backward from the loss scalar to each parameter matrix, caching forward activations.',
     classroomExample:
       'Trace MSE loss L=(y_hat - y)^2 -> y_hat = Xw: outer derivative 2(y_hat - y)/N times inner derivative X^T.',
   },
@@ -49,7 +49,7 @@ export const FACULTY_MAPPINGS: FacultyMappingRow[] = [
     mlTerm: 'Principal Components & Explained Variance',
     mlLatex: String.raw`\Sigma \mathbf{v}_k = \lambda_k \mathbf{v}_k`,
     plainBridge:
-      'In Sem 2 Linear Algebra, A is an abstract matrix. In PCA, A is the centered feature covariance matrix Sigma, so eigenvectors point along maximum data spread.',
+      'In foundational Linear Algebra, A is an abstract matrix. In PCA, A is the centered feature covariance matrix Sigma, so eigenvectors point along maximum data spread.',
     classroomExample:
       'Show a tilted 2D ellipse of height vs. weight points: v_1 runs along the spine, and lambda_1 is the spread along that spine.',
   },

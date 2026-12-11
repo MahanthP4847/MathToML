@@ -110,7 +110,7 @@ export function StudentDashboard() {
               {readinessScore}%
             </div>
             <div className="mt-0.5 text-[11px] text-[#64748B]">
-              Across 7 Sem 1/2 prerequisites
+              Across 7 foundational prerequisites
             </div>
           </div>
           <svg viewBox="0 0 100 32" className="w-24 h-10 shrink-0">

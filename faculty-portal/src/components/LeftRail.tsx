@@ -51,7 +51,7 @@ export function LeftRail() {
                 <div className="text-[13px] font-semibold tracking-tight text-[#0F172A]">
                   MATH to ML <span className="text-[11px]">🔺️</span>
                 </div>
-                <div className="text-[11px] text-[#64748B]">RVCE • Sem 3/4 Portal</div>
+                <div className="text-[11px] text-[#64748B]">Faculty Bridge Portal</div>
               </div>
             )}
           </button>
@@ -208,12 +208,12 @@ export function LeftRail() {
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-7 h-7 rounded-full bg-emerald-100 text-[#059669] flex items-center justify-center text-[11px] font-semibold shrink-0">
-              PR
+              FC
             </div>
             {!collapsed && (
               <div className="truncate">
-                <div className="text-xs font-medium text-[#0F172A] truncate">Prajwal</div>
-                <div className="text-[10px] font-mono text-[#64748B] tabular-nums">1RV25CI128</div>
+                <div className="text-xs font-medium text-[#0F172A] truncate">Faculty Preview</div>
+                <div className="text-[10px] font-mono text-[#64748B] tabular-nums">DEMO-FACULTY</div>
               </div>
             )}
           </div>

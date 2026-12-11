@@ -118,11 +118,11 @@ describe('TopicSelectorHub & LeftRail', () => {
     expect(bodyText).not.toContain('Copy Student URL');
     expect(bodyText).not.toContain('1RV25CI128');
 
-    fireEvent.click(screen.getByTestId('open-overview-eigenvalues-pca'));
-    expect(screen.getByTestId('stage-probe')).toHaveTextContent('overview:eigenvalues-pca');
+    fireEvent.click(screen.getByTestId('open-studio-eigenvalues-pca'));
+    expect(screen.getByTestId('stage-probe')).toHaveTextContent('studio:eigenvalues-pca');
   });
 
-  it('shows authenticated student in LeftRail and clears session on Sign Out click', () => {
+  it('shows authenticated student in LeftRail Profile Menu and clears session on Sign Out click', () => {
     render(
       <PortalHarness>
         <LoginGate />
@@ -140,33 +140,34 @@ describe('TopicSelectorHub & LeftRail', () => {
     fireEvent.click(screen.getByTestId('login-submit'));
 
     expect(screen.getByText(DEMO_STUDENT_ACCOUNT.name)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('profile-menu-btn'));
     expect(screen.getByTestId('sign-out-btn')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('sign-out-btn'));
     expect(screen.getByTestId('stage-probe')).toHaveTextContent('none');
   });
 
-  it('displays Checked (5/5) instead of Concept check passed after Quiz 1 until Quiz 2 passes', () => {
-    function Quiz1AdvancedProbe() {
+  it('displays Developing for mixed Quiz 1 evidence and Demonstrated in check once independent items pass (never Mastered)', () => {
+    function Quiz1EvidenceProbe() {
       const { setCapabilityProfile, setMasteryResult } = usePortal();
       return (
         <div>
           <button
             type="button"
-            data-testid="seed-advanced-q1"
+            data-testid="seed-mixed-q1"
             onClick={() => {
               const qs = getQuiz1Questions('gradient-descent');
               const profile = evaluateQuiz1({
                 topicId: 'gradient-descent',
                 questions: qs,
-                answers: qs.map((q) => q.correctIndex),
+                answers: qs.map((q, i) => (i === 0 ? (q.correctIndex + 1) % 4 : q.correctIndex)),
                 timeSpentSeconds: 90,
                 submittedVia: 'manual',
               });
               setCapabilityProfile(profile);
             }}
           >
-            Seed Advanced Quiz 1
+            Seed Mixed Quiz 1
           </button>
           <button
             type="button"
@@ -186,18 +187,20 @@ describe('TopicSelectorHub & LeftRail', () => {
 
     render(
       <PortalHarness>
-        <Quiz1AdvancedProbe />
+        <Quiz1EvidenceProbe />
       </PortalHarness>
     );
 
-    fireEvent.click(screen.getByTestId('seed-advanced-q1'));
-
     const card = screen.getByTestId('topic-card-gradient-descent');
-    expect(card).toHaveTextContent('Checked (5/5)');
-    expect(card).not.toHaveTextContent('Concept check passed');
+    expect(card).toHaveTextContent('Not checked');
+
+    fireEvent.click(screen.getByTestId('seed-mixed-q1'));
+    expect(card).toHaveTextContent('Developing');
+    expect(card).not.toHaveTextContent('Demonstrated in check');
 
     fireEvent.click(screen.getByTestId('seed-pass-q2'));
-    expect(card).toHaveTextContent('Concept check passed');
+    expect(card).toHaveTextContent('Demonstrated in check');
+    expect(card).not.toHaveTextContent('Mastered');
   });
 });
 
@@ -288,6 +291,7 @@ describe('CapabilityQuiz (5-min default countdown, early submit, timeout auto-su
       </PortalHarness>
     );
 
+    fireEvent.click(screen.getByTestId('timing-mode-standard'));
     fireEvent.click(screen.getByTestId('quick-check-start'));
     expect(screen.getByTestId('quiz1-timer')).toHaveTextContent('05:00');
 
@@ -321,6 +325,7 @@ describe('CapabilityQuiz (5-min default countdown, early submit, timeout auto-su
       </PortalHarness>
     );
 
+    fireEvent.click(screen.getByTestId('timing-mode-standard'));
     fireEvent.click(screen.getByTestId('quick-check-start'));
     expect(screen.getByTestId('quiz1-timer')).toHaveTextContent('05:00');
 

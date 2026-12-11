@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Check, Code2, Copy, Cpu, ListOrdered, Minus, Plus, Sparkles, X } from 'lucide-react';
+import { Check, Code2, Copy, Cpu, Sparkles, X } from 'lucide-react';
 import { MathText } from '@/components/MathText';
 import { CODE_OPERATOR_HELPERS } from '@/data/codeOperators';
 import { CodeOperatorHelp, MathCodePair, TopicNode } from '@/types/portal';
@@ -29,9 +29,6 @@ export function MathCodeXRay({
   const [internalTokenId, setInternalTokenId] = useState<string | null>(
     topic.mathCodePairs[0]?.tokenId ?? null
   );
-  const [activeSymbolId, setActiveSymbolId] = useState<string | null>(null);
-  const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
-  const [equationMode, setEquationMode] = useState<'equation' | 'pipeline'>('equation');
   const [codeTab, setCodeTab] = useState<'numpy' | 'pytorch'>('numpy');
   const [activeOperator, setActiveOperator] = useState<CodeOperatorHelp | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -52,11 +49,6 @@ export function MathCodeXRay({
   const activePair: MathCodePair | undefined = useMemo(
     () => topic.mathCodePairs.find((p) => p.tokenId === resolvedTokenId),
     [topic.mathCodePairs, resolvedTokenId]
-  );
-
-  const activeSymbol = useMemo(
-    () => topic.mathSymbols.find((s) => s.id === activeSymbolId),
-    [topic.mathSymbols, activeSymbolId]
   );
 
   const displayedCode =
@@ -117,10 +109,10 @@ export function MathCodeXRay({
           <Code2 className="w-4 h-4 text-[#2563EB]" />
           <div>
             <h2 className="text-sm font-semibold text-[#0F172A]">
-              Color-Matched Math-to-Code X-Ray (&ldquo;Under the Hood&rdquo;)
+              Unified Math-to-Code X-Ray (&ldquo;Under the Hood&rdquo;)
             </h2>
-            <p className="text-[11px] text-[#64748B]">
-              Hover or click math fragments, code lines, or NumPy operators (`@`, `.T`, `np.linalg.eigh`) for live bridges.
+            <p className="text-[11px] text-[#475569]">
+              Click or select equation parts, code lines, or operators (`@`, `.T`, `np.linalg.eigh`) with your keyboard or pointer.
             </p>
           </div>
         </div>
@@ -154,249 +146,95 @@ export function MathCodeXRay({
 
       {/* Split Pane: Math (Left) <-> Code (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0]">
-        {/* LEFT PANE: Equation / Formula-to-Steps Builder + Symbol Translator + Expandable Steps */}
+        {/* LEFT PANE: Interactive Equation + Active Link Details */}
         <div className="p-4 space-y-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-0.5 text-[10px]">
-                <button
-                  onClick={() => setEquationMode('equation')}
-                  className={`px-2 py-1 rounded-md font-medium transition-colors ${
-                    equationMode === 'equation'
-                      ? 'bg-white text-[#0F172A] border border-[#E2E8F0]'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
-                  }`}
-                >
-                  Interactive Equation
-                </button>
-                <button
-                  onClick={() => setEquationMode('pipeline')}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md font-medium transition-colors ${
-                    equationMode === 'pipeline'
-                      ? 'bg-white text-[#2563EB] border border-[#E2E8F0]'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
-                  }`}
-                >
-                  <ListOrdered className="w-3 h-3" />
-                  Formula-to-Steps Builder
-                </button>
-              </div>
-            </div>
-
-            {equationMode === 'equation' ? (
-              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
-                <MathText latex={topic.ladder.simpleRule.latex} displayMode />
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {topic.mathCodePairs.map((pair, pairIdx) => {
-                    const isActive = pair.tokenId === resolvedTokenId;
-                    return (
-                      <button
-                        key={pair.tokenId}
-                        type="button"
-                        onMouseEnter={() => setActiveTokenId(pair.tokenId)}
-                        onClick={() => setActiveTokenId(pair.tokenId)}
-                        style={{
-                          borderColor: isActive ? pair.accentHex : '#E2E8F0',
-                          backgroundColor: isActive ? `${pair.accentHex}12` : '#FFFFFF',
-                        }}
-                        className="rounded-lg border px-2.5 py-1.5 text-left transition-all flex items-center gap-2 cursor-pointer"
-                      >
-                        <span
-                          className="w-4 h-4 rounded-full text-[10px] font-mono font-bold text-white flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: pair.accentHex }}
-                          aria-label={`Link ${pairIdx + 1}`}
-                        >
-                          {pairIdx + 1}
-                        </span>
-                        <span className="text-xs">
-                          <MathText latex={pair.katexFragment} />
-                        </span>
-                        <span className="text-[10px] font-medium text-[#475569]">{pair.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              /* Formula-to-Steps Builder (#16) */
-              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 space-y-2">
-                {topic.pipelineSteps.map((step) => {
-                  const linked = step.linkedTokenId
-                    ? topic.mathCodePairs.find((p) => p.tokenId === step.linkedTokenId)
-                    : undefined;
-                  const isHighlighted = linked && linked.tokenId === resolvedTokenId;
-                  return (
-                    <div
-                      key={step.stepNumber}
-                      style={{
-                        borderColor: isHighlighted && linked ? linked.accentHex : '#E2E8F0',
-                      }}
-                      className="w-full text-left bg-white border rounded-lg p-2.5 flex items-start gap-3 hover:border-blue-300 transition-colors"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => linked && setActiveTokenId(linked.tokenId)}
-                        onMouseEnter={() => linked && setActiveTokenId(linked.tokenId)}
-                        className="min-w-0 flex-1 flex items-start gap-3 text-left"
-                      >
-                        <span
-                          style={{
-                            backgroundColor: linked ? `${linked.accentHex}18` : '#EEF2FF',
-                            color: linked ? linked.accentHex : '#2563EB',
-                          }}
-                          className="w-5 h-5 rounded-full text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums"
-                        >
-                          {step.stepNumber}
-                        </span>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="text-xs font-semibold text-[#0F172A]">{step.title}</div>
-                          <div className="overflow-x-auto text-xs">
-                            <MathText latex={step.latex} />
-                          </div>
-                          <p className="text-[11px] text-[#64748B]">{step.plainEnglish}</p>
-                        </div>
-                      </button>
-                      {onAskTutor && (
-                        <button
-                          type="button"
-                          data-testid="xray-ask-tutor-btn"
-                          onClick={() =>
-                            onAskTutor(
-                              `Explain step ${step.stepNumber} (${step.title}) in ${topic.title}: ${step.plainEnglish}`
-                            )
-                          }
-                          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-medium text-[#2563EB] hover:bg-blue-100 transition-colors"
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          Ask AI Tutor
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Symbol-to-Plain-English Translator Popovers (#6) */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
-                Symbol-to-Plain-English Translator (Click Symbol)
-              </span>
-              {activeSymbol && (
-                <button
-                  onClick={() => setActiveSymbolId(null)}
-                  className="text-[10px] text-[#64748B] hover:text-[#0F172A]"
-                >
-                  Close
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {topic.mathSymbols.map((sym) => {
-                const open = sym.id === activeSymbolId;
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
+            <MathText latex={topic.ladder.simpleRule.latex} displayMode />
+            <div className="mt-3 flex flex-wrap gap-2">
+              {topic.mathCodePairs.map((pair, pairIdx) => {
+                const isActive = pair.tokenId === resolvedTokenId;
                 return (
                   <button
-                    key={sym.id}
-                    onClick={() => setActiveSymbolId(open ? null : sym.id)}
-                    className={`px-2.5 py-1 rounded-lg border text-xs transition-colors ${
-                      open
-                        ? 'bg-blue-50 border-[#2563EB] text-[#0F172A]'
-                        : 'bg-white border-[#E2E8F0] hover:border-slate-300 text-[#0F172A]'
-                    }`}
+                    key={pair.tokenId}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveTokenId(pair.tokenId)}
+                    style={{
+                      borderColor: isActive ? pair.accentHex : '#E2E8F0',
+                      backgroundColor: isActive ? `${pair.accentHex}12` : '#FFFFFF',
+                    }}
+                    className="min-h-[40px] rounded-lg border px-2.5 py-1.5 text-left transition-all flex items-center gap-2 cursor-pointer"
                   >
-                    <MathText latex={sym.latex} />
+                    <span
+                      className="w-4 h-4 rounded-full text-[10px] font-mono font-bold text-white flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: pair.accentHex }}
+                      aria-label={`Link ${pairIdx + 1}`}
+                    >
+                      {pairIdx + 1}
+                    </span>
+                    <span className="text-xs">
+                      <MathText latex={pair.katexFragment} />
+                    </span>
+                    <span className="text-[10px] font-medium text-[#475569]">{pair.label}</span>
                   </button>
                 );
               })}
             </div>
-
-            <AnimatePresence mode="wait">
-              {activeSymbol && (
-                <motion.div
-                  key={activeSymbol.id}
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                  className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-1.5 text-xs"
-                >
-                  <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
-                    <BookOpen className="w-3.5 h-3.5 text-[#2563EB]" />
-                    <span>{activeSymbol.plainEnglish}</span>
-                  </div>
-                  <div className="text-[11px] text-[#475569]">
-                    <span className="font-medium text-[#0F172A]">Sem 1/2 Equivalent:</span>{' '}
-                    {activeSymbol.sem1Equivalent}
-                  </div>
-                  <div className="text-[11px] font-mono text-[#2563EB] bg-white border border-blue-100 rounded px-2 py-1 inline-block">
-                    {activeSymbol.meaningInCode}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
 
-          {/* + Click-to-Expand Intermediate Algebra Steps (#10) */}
-          <div className="space-y-2">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
-              Click-to-Expand Math Steps (+ Intermediate Algebra)
-            </div>
-            <div className="space-y-2">
-              {topic.expandableSteps.map((step) => {
-                const isOpen = !!expandedSteps[step.id];
-                return (
-                  <div
-                    key={step.id}
-                    className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] overflow-hidden"
-                  >
+          {activePair && (
+            <div
+              style={{
+                borderColor: `${activePair.accentHex}55`,
+                backgroundColor: `${activePair.accentHex}08`,
+              }}
+              className="rounded-xl border p-4 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full"
+                    style={{ backgroundColor: activePair.accentHex }}
+                  />
+                  Under the Hood: {activePair.label}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono tabular-nums text-[#64748B]">
+                    Line
+                    {(codeTab === 'pytorch' && activePair.pytorchLines
+                      ? activePair.pytorchLines
+                      : activePair.pythonLines
+                    ).length > 1
+                      ? 's'
+                      : ''}{' '}
+                    {(codeTab === 'pytorch' && activePair.pytorchLines
+                      ? activePair.pytorchLines
+                      : activePair.pythonLines
+                    ).join(', ')}
+                  </span>
+                  {onAskTutor && (
                     <button
+                      type="button"
+                      data-testid="xray-ask-tutor-btn"
                       onClick={() =>
-                        setExpandedSteps((prev) => ({ ...prev, [step.id]: !prev[step.id] }))
+                        onAskTutor(
+                          `Walk me through "${activePair.label}" in ${topic.title} and how it connects to ${activePair.sem1Bridge}`
+                        )
                       }
-                      className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 transition-colors"
+                      className="min-h-[34px] inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#1D4ED8] hover:bg-blue-50 transition-colors cursor-pointer"
                     >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="text-[11px] font-medium text-[#0F172A]">{step.label}</div>
-                        <div className="text-xs text-[#475569] overflow-x-auto">
-                          <MathText latex={step.collapsedLatex} />
-                        </div>
-                      </div>
-                      <span className="w-6 h-6 rounded-md bg-white border border-[#E2E8F0] flex items-center justify-center text-[#2563EB] shrink-0">
-                        {isOpen ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                      </span>
+                      <Sparkles className="w-3 h-3" />
+                      Ask about this
                     </button>
-
-                    <AnimatePresence>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="border-t border-[#E2E8F0] bg-white px-3 py-2.5 space-y-2"
-                        >
-                          {step.expandedStepsLatex.map((lineLatex, i) => (
-                            <div
-                              key={i}
-                              className="text-xs px-2 py-1 rounded bg-[#F8FAFC] border border-[#E2E8F0] overflow-x-auto"
-                            >
-                              <MathText latex={lineLatex} displayMode />
-                            </div>
-                          ))}
-                          <p className="text-[11px] text-[#64748B] leading-relaxed">
-                            {step.explanation}
-                          </p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-[#0F172A] leading-relaxed">{activePair.plainEnglish}</p>
+              <div className="text-[11px] text-[#475569] pt-0.5">
+                <strong>Foundational bridge:</strong> {activePair.sem1Bridge}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* RIGHT PANE: NumPy / PyTorch Synchronized Code + Pop-Up Helper While Coding */}
@@ -604,7 +442,7 @@ export function MathCodeXRay({
               <div className="flex items-center gap-1.5 text-[11px] text-[#475569] pt-0.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
                 <span>
-                  <strong>Sem 1/2 Bridge:</strong> {activePair.sem1Bridge}
+                  <strong>Foundational bridge:</strong> {activePair.sem1Bridge}
                 </span>
               </div>
             </div>

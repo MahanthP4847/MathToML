@@ -1,3 +1,4 @@
+import type { TutorEvidenceProjection } from '@/lib/personalization/types';
 import { CapabilityProfile, TopicNode, TutorMode } from '@/types/portal';
 
 export const GROQ_MODELS = [
@@ -53,7 +54,7 @@ function getLevelPedagogy(level: CapabilityProfile['level']): string {
     case 'Intermediate':
       return [
         'Pedagogy for Intermediate level:',
-        '- Bridge Sem 1/2 calculus & linear algebra directly to NumPy array operations and tensor shapes like (N, d), .T, and @.',
+        '- Bridge foundational calculus & linear algebra directly to NumPy array operations and tensor shapes like (N, d), .T, and @.',
         '- Focus explanations on closing the student’s specific weak concepts using worked numeric + code examples.',
         '- Connect each step to how it prevents real ML bugs (shape mismatches, uncentered data, or numerical overflow).',
       ].join('\n');
@@ -115,12 +116,42 @@ function getModeInstructions(
   ].join('\n');
 }
 
+function formatTutorEvidenceBlock(tutorEvidence?: TutorEvidenceProjection | null): string[] {
+  if (!tutorEvidence) return [];
+  const lines: string[] = ['Scoped Learner Personalization Evidence (current topic & prerequisites only):'];
+  if (tutorEvidence.goals.length > 0) {
+    lines.push(`- Goals: ${tutorEvidence.goals.map((g) => sanitizeConceptText(g, 40)).join(', ')}`);
+  }
+  if (tutorEvidence.formatPreferences.length > 0) {
+    lines.push(
+      `- Preferred Formats: ${tutorEvidence.formatPreferences
+        .map((f) => sanitizeConceptText(f, 32))
+        .join(', ')}`
+    );
+  }
+  if (tutorEvidence.concepts.length > 0) {
+    for (const c of tutorEvidence.concepts.slice(0, 12)) {
+      lines.push(
+        `- ${sanitizeConceptText(c.name, 80)} (${sanitizeConceptText(c.conceptId, 48)}): ${c.state} (${c.correct} correct, ${c.incorrect} incorrect)`
+      );
+    }
+  } else {
+    lines.push('- Concept Evidence: None checked for this topic or prerequisites yet.');
+  }
+  return lines;
+}
+
 export function buildTutorSystemPrompt(
   topic: TopicNode,
   profile: CapabilityProfile | null | undefined,
   mode: TutorMode,
-  explainBackText?: string
+  explainBackText?: string,
+  tutorEvidence?: TutorEvidenceProjection | null
 ): string {
+  const categoryLabel =
+    topic.kind === 'ml-target' ? 'Machine Learning Algorithm' : 'Mathematical Foundation';
+  const scopedLines = formatTutorEvidenceBlock(tutorEvidence);
+
   if (!profile) {
     return [
       'You are an optional mathematics-for-machine-learning tutor inside the Math-to-ML Bridge portal.',
@@ -128,11 +159,14 @@ export function buildTutorSystemPrompt(
       '',
       'Selected Topic Context:',
       `- Topic: ${topic.title} (${topic.id})`,
-      `- Track: ${topic.semesterTag}`,
+      `- Category: ${categoryLabel}`,
       `- Summary: ${topic.summary}`,
+      ...(scopedLines.length > 0 ? ['', ...scopedLines] : []),
       '',
-      'Calibration Status: Unassessed (no Quick Check taken yet — do NOT claim personalized diagnostic findings).',
-      'Pedagogy for Unassessed Learner:',
+      scopedLines.length > 0
+        ? 'Calibration Status: Personalized from scoped concept evidence above (no topic quick check yet).'
+        : 'Calibration Status: Unassessed (no check taken yet — do NOT claim personalized diagnostic findings).',
+      'Pedagogy for Learner:',
       '- Start with plain-English intuition and one concrete numerical example before vectorized notation.',
       '- Connect symbols to exact NumPy/PyTorch array shapes.',
       '',
@@ -162,8 +196,9 @@ export function buildTutorSystemPrompt(
     '',
     'Selected Topic Context:',
     `- Topic: ${topic.title} (${topic.id})`,
-    `- Track: ${topic.semesterTag}`,
+    `- Category: ${categoryLabel}`,
     `- Summary: ${topic.summary}`,
+    ...(scopedLines.length > 0 ? ['', ...scopedLines] : []),
     '',
     'Student Quick Check Observations (calibrate explanation to these signals):',
     `- Suggested Refresh Level: ${profile.level}`,

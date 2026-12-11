@@ -28,11 +28,14 @@ import {
   DEFAULT_GROQ_MODEL,
   GROQ_MODELS,
 } from '@/lib/groqPrompt';
+import type { TutorEvidenceProjection } from '@/lib/personalization/types';
 import { CapabilityProfile, TopicNode } from '@/types/portal';
 
 interface GroqTutorPanelProps {
   topic: TopicNode;
   capabilityProfile?: CapabilityProfile;
+  tutorEvidence?: TutorEvidenceProjection | null;
+  showDeveloperControls?: boolean;
   externalPrompt?: string | null;
   onExternalPromptConsumed?: () => void;
 }
@@ -48,6 +51,7 @@ type LastFailedAction =
       mode: 'lesson';
       topicId: TopicNode['id'];
       capabilityProfile?: CapabilityProfile | null;
+      tutorEvidence?: TutorEvidenceProjection | null;
       model: string;
       messages: GroqChatMessage[];
     }
@@ -55,6 +59,7 @@ type LastFailedAction =
       mode: 'qa';
       topicId: TopicNode['id'];
       capabilityProfile?: CapabilityProfile | null;
+      tutorEvidence?: TutorEvidenceProjection | null;
       model: string;
       messages: GroqChatMessage[];
       questionText: string;
@@ -64,6 +69,7 @@ type LastFailedAction =
       mode: 'explain-back';
       topicId: TopicNode['id'];
       capabilityProfile?: CapabilityProfile | null;
+      tutorEvidence?: TutorEvidenceProjection | null;
       model: string;
       messages: GroqChatMessage[];
       explainBackText: string;
@@ -186,6 +192,8 @@ function FormattedTutorContent({ content }: { content: string }) {
 export function GroqTutorPanel({
   topic,
   capabilityProfile: capabilityProfileProp,
+  tutorEvidence = null,
+  showDeveloperControls = false,
   externalPrompt,
   onExternalPromptConsumed,
 }: GroqTutorPanelProps) {
@@ -351,6 +359,7 @@ export function GroqTutorPanel({
       const response = await sendTutorRequest({
         topicId: targetTopicId,
         capabilityProfile: profile,
+        tutorEvidence,
         mode: 'lesson',
         model: selectedModel,
         messages: requestMessages,
@@ -366,6 +375,7 @@ export function GroqTutorPanel({
           mode: 'lesson',
           topicId: targetTopicId,
           capabilityProfile: profile,
+          tutorEvidence,
           model: selectedModel,
           messages: requestMessages,
         });
@@ -383,6 +393,7 @@ export function GroqTutorPanel({
     topic,
     selectedModel,
     groqApiKey,
+    tutorEvidence,
     handleApiError,
     setTopicError,
     setTopicLastFailedAction,
@@ -414,6 +425,7 @@ export function GroqTutorPanel({
         const response = await sendTutorRequest({
           topicId: targetTopicId,
           capabilityProfile: profile,
+          tutorEvidence,
           mode: 'qa',
           model: selectedModel,
           messages: nextHistory,
@@ -440,6 +452,7 @@ export function GroqTutorPanel({
             mode: 'qa',
             topicId: targetTopicId,
             capabilityProfile: profile,
+            tutorEvidence,
             model: selectedModel,
             messages: nextHistory,
             questionText: question,
@@ -461,6 +474,7 @@ export function GroqTutorPanel({
       topic.id,
       selectedModel,
       groqApiKey,
+      tutorEvidence,
       handleApiError,
       setTopicError,
       setTopicLastFailedAction,
@@ -501,6 +515,7 @@ export function GroqTutorPanel({
       const response = await sendTutorRequest({
         topicId: targetTopicId,
         capabilityProfile: profile,
+        tutorEvidence,
         mode: 'explain-back',
         model: selectedModel,
         explainBackText: trimmed,
@@ -518,6 +533,7 @@ export function GroqTutorPanel({
           mode: 'explain-back',
           topicId: targetTopicId,
           capabilityProfile: profile,
+          tutorEvidence,
           model: selectedModel,
           messages: requestMessages,
           explainBackText: trimmed,
@@ -554,6 +570,7 @@ export function GroqTutorPanel({
       const response = await sendTutorRequest({
         topicId: action.topicId,
         capabilityProfile: action.capabilityProfile,
+        tutorEvidence: action.tutorEvidence ?? tutorEvidence,
         mode: action.mode,
         model: action.model,
         messages: action.messages,
@@ -609,6 +626,7 @@ export function GroqTutorPanel({
     lastFailedAction,
     loadingMode,
     groqApiKey,
+    tutorEvidence,
     handleApiError,
     setTopicError,
     setTopicLastFailedAction,
@@ -645,56 +663,60 @@ export function GroqTutorPanel({
             </span>
             <div>
               <h3 className="text-sm font-semibold text-[#0F172A]">
-                Groq Adaptive AI Tutor
+                {showDeveloperControls ? 'Groq Adaptive AI Tutor' : 'Ask About This Topic'}
               </h3>
               <p className="text-[11px] text-[#64748B]">
-                Live inference powered by Groq ({selectedModel}) — calibrated to your Quiz 1 profile.
+                {showDeveloperControls
+                  ? `Live inference powered by Groq (${selectedModel}) — calibrated to your Quick Check profile.`
+                  : `Uses only ${topic.shortTitle} and its direct prerequisites — optional help only.`}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="groq-model-select">
-              Groq Model
-            </label>
-            <select
-              id="groq-model-select"
-              value={selectedModel}
-              onChange={(e) => {
-                userChangedModelRef.current = true;
-                setSelectedModel(e.target.value);
-              }}
-              className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-mono text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
-            >
-              {availableModels.map((modelId) => (
-                <option key={modelId} value={modelId}>
-                  {modelId}
-                </option>
-              ))}
-            </select>
+          {showDeveloperControls && (
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="groq-model-select">
+                Groq Model
+              </label>
+              <select
+                id="groq-model-select"
+                value={selectedModel}
+                onChange={(e) => {
+                  userChangedModelRef.current = true;
+                  setSelectedModel(e.target.value);
+                }}
+                className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-mono text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+              >
+                {availableModels.map((modelId) => (
+                  <option key={modelId} value={modelId}>
+                    {modelId}
+                  </option>
+                ))}
+              </select>
 
-            <button
-              type="button"
-              data-testid="open-api-key-btn"
-              onClick={() => setKeyModalOpen(true)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                isSessionKeyRejected
-                  ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
-                  : keyReady
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                  : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-              }`}
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              {isSessionKeyRejected
-                ? 'Invalid Session Key'
-                : trimmedSessionKey
-                ? 'Session Key Active'
-                : hasServerKey
-                ? 'Server Key Active'
-                : 'Configure Groq Key'}
-            </button>
-          </div>
+              <button
+                type="button"
+                data-testid="open-api-key-btn"
+                onClick={() => setKeyModalOpen(true)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  isSessionKeyRejected
+                    ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
+                    : keyReady
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {isSessionKeyRejected
+                  ? 'Invalid Session Key'
+                  : trimmedSessionKey
+                  ? 'Session Key Active'
+                  : hasServerKey
+                  ? 'Server Key Active'
+                  : 'Configure Groq Key'}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Quiz 1 Calibration Badge */}
@@ -710,7 +732,7 @@ export function GroqTutorPanel({
                   Calibrated Level: {profile.level}
                 </span>
                 <span className="font-mono text-[11px]">
-                  Quiz 1: {profile.score}/{profile.total} ({profile.percentage}%)
+                  Quick Check: {profile.score}/{profile.total} ({profile.percentage}%)
                 </span>
               </div>
               <div className="text-[11px]">
@@ -725,11 +747,19 @@ export function GroqTutorPanel({
                 )}
               </div>
             </>
+          ) : tutorEvidence && tutorEvidence.concepts.length > 0 ? (
+            <div className="flex items-center gap-2 text-[11px]">
+              <Target className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Scoped to {topic.shortTitle} &amp; prerequisites ({tutorEvidence.concepts.length} checked concept
+                {tutorEvidence.concepts.length === 1 ? '' : 's'}).
+              </span>
+            </div>
           ) : (
             <div className="flex items-center gap-2 text-[11px]">
               <Target className="w-3.5 h-3.5 shrink-0" />
               <span>
-                Unassessed in {topic.shortTitle} — tutor is in general mode. Take the optional 5-minute Quick Check anytime to personalize focus.
+                Unassessed in {topic.shortTitle} — tutor is in general mode. Take an optional check anytime to personalize focus.
               </span>
             </div>
           )}
@@ -792,10 +822,13 @@ export function GroqTutorPanel({
             <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
             <div className="space-y-0.5">
               <div className="font-semibold">
-                Groq Tutor Error ({errorState.code})
+                {showDeveloperControls ? `Groq Tutor Error (${errorState.code})` : 'Tutor Unavailable'}
               </div>
               <p className="text-[11px] leading-relaxed">
-                {errorState.message}
+                {!showDeveloperControls &&
+                (errorState.code === 'MISSING_API_KEY' || errorState.code === 'INVALID_API_KEY')
+                  ? 'The optional AI Tutor is not available in this session. You can continue using the authored walkthrough, Math-to-Code X-Ray, and practice checks.'
+                  : errorState.message}
                 {errorState.retryAfterSeconds
                   ? ` Retry after ~${errorState.retryAfterSeconds}s.`
                   : ''}
@@ -803,8 +836,9 @@ export function GroqTutorPanel({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {(errorState.code === 'MISSING_API_KEY' ||
-              errorState.code === 'INVALID_API_KEY') && (
+            {showDeveloperControls &&
+              (errorState.code === 'MISSING_API_KEY' ||
+                errorState.code === 'INVALID_API_KEY') && (
               <button
                 type="button"
                 onClick={() => setKeyModalOpen(true)}
@@ -878,7 +912,11 @@ export function GroqTutorPanel({
                         msg.role === 'user' ? 'text-blue-100' : 'text-[#64748B]'
                       }`}
                     >
-                      {msg.role === 'user' ? 'You' : `Groq Tutor (${selectedModel})`}
+                      {msg.role === 'user'
+                        ? 'You'
+                        : showDeveloperControls
+                        ? `Groq Tutor (${selectedModel})`
+                        : 'AI Tutor'}
                     </div>
                     {msg.role === 'user' ? (
                       <p className="text-xs leading-relaxed whitespace-pre-wrap">
@@ -990,13 +1028,15 @@ export function GroqTutorPanel({
         )}
       </div>
 
-      <GroqApiKeyModal
-        open={keyModalOpen}
-        onClose={() => setKeyModalOpen(false)}
-        currentKey={groqApiKey}
-        hasServerKey={hasServerKey}
-        onSaveKey={handleSaveApiKey}
-      />
+      {showDeveloperControls && (
+        <GroqApiKeyModal
+          open={keyModalOpen}
+          onClose={() => setKeyModalOpen(false)}
+          currentKey={groqApiKey}
+          hasServerKey={hasServerKey}
+          onSaveKey={handleSaveApiKey}
+        />
+      )}
     </section>
   );
 }
